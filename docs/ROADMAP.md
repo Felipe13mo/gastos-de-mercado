@@ -20,7 +20,7 @@ A tarefa 001 estabelece a documentação. As fases seguintes são propostas para
 
 ## Estratégia de testes automatizados
 
-Proposta ainda sem suíte instalada. Usar o executor nativo node:test para regras isoláveis e Playwright como ferramenta de desenvolvimento para IndexedDB real, interface e Service Worker. Servir em localhost sob /gastos-de-mercado/ com perfil novo por caso. Usar somente dados sintéticos, sem conexão com produção.
+A Tarefa 002 iniciou a suíte com Playwright para Python em tests/restauracao.py. As demais camadas seguem como proposta. Usar o executor nativo node:test para regras isoláveis e Playwright como ferramenta de desenvolvimento para IndexedDB real, interface e Service Worker. Servir em localhost sob /gastos-de-mercado/ com perfil novo por caso. Usar somente dados sintéticos, sem conexão com produção.
 
 - **Amostra comum** — base Arroz, produto Marca A de 1 kg, lojas A e B, duas compras em datas distintas a R$ 5 e R$ 7 por unidade, dois itens e uma entrada de lista. Fixar IDs e datas. Com duas unidades na primeira compra e uma na segunda, esperar R$ 17 e dois preços históricos distintos.
 - **Unidade** — validar chaves ausentes, repetidas e de tipos diferentes, cada vínculo rompido, versão futura, arredondamento e conversões por versão.

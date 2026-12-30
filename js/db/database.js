@@ -256,74 +256,31 @@ async function limparStore(storeName) {
 }
 
 async function restaurarDadosAtomico(dados) {
-  const nomesStores = [
-    DB_CONFIG.stores.produtosBase,
-    DB_CONFIG.stores.produtos,
-    DB_CONFIG.stores.estabelecimentos,
-    DB_CONFIG.stores.compras,
-    DB_CONFIG.stores.itensCompra,
-    DB_CONFIG.stores.listaCompras
-  ];
+  const banco = await abrirBanco();
+  const nomesStores = Object.values(DB_CONFIG.stores);
 
   return new Promise((resolve, reject) => {
-    const transacao = bancoDB.transaction(
-      nomesStores,
-      "readwrite"
-    );
+    const transacao = banco.transaction(nomesStores, "readwrite");
+    let erroSincrono;
 
-    transacao.oncomplete = () => {
-      resolve();
-    };
-
-    transacao.onerror = () => {
-      reject(transacao.error || new Error("Erro ao restaurar os dados."));
-    };
-
+    transacao.oncomplete = () => resolve();
     transacao.onabort = () => {
-      reject(transacao.error || new Error("Restauração cancelada."));
+      reject(erroSincrono || transacao.error || new Error("Restauração cancelada."));
     };
 
-    nomesStores.forEach(nomeStore => {
-      const store = transacao.objectStore(nomeStore);
-
-      store.clear();
-    });
-
-    dados.produtosBase.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.produtosBase)
-        .add(registro);
-    });
-
-    dados.produtos.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.produtos)
-        .add(registro);
-    });
-
-    dados.estabelecimentos.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.estabelecimentos)
-        .add(registro);
-    });
-
-    dados.compras.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.compras)
-        .add(registro);
-    });
-
-    dados.itensCompra.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.itensCompra)
-        .add(registro);
-    });
-
-    dados.listaCompras.forEach(registro => {
-      transacao
-        .objectStore(DB_CONFIG.stores.listaCompras)
-        .add(registro);
-    });
+    try {
+      for (const nome of nomesStores) {
+        const store = transacao.objectStore(nome);
+        store.clear();
+        for (const registro of dados[nome]) {
+          store.add(registro);
+        }
+      }
+    } catch (erro) {
+      // Uma exceção ao enfileirar requisições não desfaz as anteriores.
+      erroSincrono = erro;
+      transacao.abort();
+    }
   });
 }
 

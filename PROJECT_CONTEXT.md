@@ -366,6 +366,7 @@ Produto → Produto Base
 Compra → Estabelecimento
 Item de Compra → Compra
 Item de Compra → Produto
+Lista de Compras → Produto Base
 ```
 
 ### Exportação
@@ -380,7 +381,7 @@ integridade.avisos
 
 ### Importação
 
-A importação é mais restritiva.
+Antes da confirmação, a importação v1 exige as seis listas, registros com IDs inteiros positivos seguros e únicos por coleção e referências numéricas existentes. Também verifica tipos de campos textuais, total e data da compra, preço unitário e quantidades. A exportação continua permitindo avisos.
 
 Um backup com relacionamentos inválidos deve ser recusado antes de substituir os dados atuais.
 
@@ -417,6 +418,8 @@ Atualização da interface
 ```
 
 A restauração substitui os dados atuais pelos dados do backup.
+
+Uma exceção síncrona ao enfileirar operações exige abort explícito. Erros de requisição abortam a transação pelo comportamento padrão do IndexedDB. A promessa aguarda abort ou complete. Depois de complete, uma falha de atualização da tela não desfaz a gravação. Não registrar o conteúdo do backup no console.
 
 Não existe mesclagem automática entre backup e dados atuais.
 
@@ -461,7 +464,7 @@ Service Worker → arquivos da aplicação
 IndexedDB      → dados do usuário
 ```
 
-O Service Worker utiliza cache versionado.
+O Service Worker utiliza o cache versionado `gastos-de-mercado-v2`.
 
 A versão do cache deve ser incrementada quando necessário para garantir
 que novas versões dos arquivos estáticos sejam disponibilizadas aos

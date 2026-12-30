@@ -1,6 +1,8 @@
 # Auditoria técnica inicial
 
-Base analisada em develop, commit `7f0ece5`. Inspeção estática dos fluxos de persistência, cadastro, backup e cache. Apenas A1 foi reproduzido em execução, diretamente nas funções, sem passar pela interface. As recomendações estão pendentes.
+Base analisada em develop, commit `7f0ece5`. Inspeção estática dos fluxos de persistência, cadastro, backup e cache. Apenas A1 foi reproduzido em execução, diretamente nas funções, sem passar pela interface. As referências de linha e a reprodução abaixo correspondem à revisão original.
+
+**Atualização da Tarefa 002** — A1 e A6 corrigidos. A validação de A5 agora exige chaves numéricas e cobre também a lista. A revisão dos cadastros e as decisões sobre migração continuam pendentes. A reprodução de A1 agora deve indicar dados inválidos e preservar a compra mesmo ao chamar a camada de banco diretamente. Consulte [os testes](../README.md#testar-a-restauração).
 
 ## A1 · Crítico — restauração pode apagar a base mesmo informando erro
 

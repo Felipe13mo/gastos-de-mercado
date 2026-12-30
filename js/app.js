@@ -105,69 +105,74 @@ function dataHoraSaoPaulo() {
 
 function validarIntegridadeDados(dados) {
   const avisos = [];
-
-  const idsProdutosBase = new Set(
-    dados.produtosBase.map(p => Number(p.id))
-  );
-
-  const idsProdutos = new Set(
-    dados.produtos.map(p => Number(p.id))
-  );
-
-  const idsEstabelecimentos = new Set(
-    dados.estabelecimentos.map(e => Number(e.id))
-  );
-
-  const idsCompras = new Set(
-    dados.compras.map(c => Number(c.id))
-  );
-
-  dados.produtos.forEach(produto => {
-    if (
-      produto.produtoBaseId != null &&
-      !idsProdutosBase.has(Number(produto.produtoBaseId))
-    ) {
-      avisos.push(
-        `Produto ${produto.id} referencia Produto Base inexistente.`
-      );
-    }
-  });
-
-  dados.compras.forEach(compra => {
-    if (
-      compra.estabelecimentoId != null &&
-      !idsEstabelecimentos.has(Number(compra.estabelecimentoId))
-    ) {
-      avisos.push(
-        `Compra ${compra.id} referencia Estabelecimento inexistente.`
-      );
-    }
-  });
-
-  dados.itensCompra.forEach(item => {
-    if (
-      item.compraId != null &&
-      !idsCompras.has(Number(item.compraId))
-    ) {
-      avisos.push(
-        `Item de compra ${item.id} referencia Compra inexistente.`
-      );
-    }
-
-    if (
-      item.produtoId != null &&
-      !idsProdutos.has(Number(item.produtoId))
-    ) {
-      avisos.push(
-        `Item de compra ${item.id} referencia Produto inexistente.`
-      );
-    }
-  });
-
-  return {
-    valido: avisos.length === 0,
-    avisos
+  const ids = {};
+  const camposTexto = {
+    produtosBase: ["nome", "categoria"],
+    produtos: ["marca", "complemento", "ean", "unidadePreco"],
+    estabelecimentos: ["nome", "cidade", "unidade"],
+    compras: ["data", "descricao"],
+    itensCompra: [],
+    listaCompras: ["unidade"]
   };
+
+  for (const nome of Object.values(DB_CONFIG.stores)) {
+    ids[nome] = new Set();
+    if (!Array.isArray(dados[nome])) {
+      avisos.push("Lista inválida em " + nome);
+      continue;
+    }
+    dados[nome].forEach((registro, indice) => {
+      const local = nome + " #" + (indice + 1);
+      if (!registro || typeof registro !== "object" || Array.isArray(registro)) {
+        avisos.push(local + " inválido.");
+        return;
+      }
+      const { id } = registro;
+      if (!Number.isSafeInteger(id) || id <= 0 || ids[nome].has(id)) {
+        avisos.push(local + " com ID inválido ou repetido.");
+      } else {
+        ids[nome].add(id);
+      }
+      if (camposTexto[nome].some(campo =>
+        registro[campo] != null && typeof registro[campo] !== "string"
+      )) {
+        avisos.push(local + " com texto inválido.");
+      }
+      if (["produtosBase", "estabelecimentos"].includes(nome) &&
+          typeof registro.nome !== "string") {
+        avisos.push(local + " sem nome.");
+      }
+      if (nome === "compras" &&
+          (!Number.isFinite(registro.valorTotal) || typeof registro.data !== "string")) {
+        avisos.push(local + " com total ou data inválida.");
+      }
+      if (nome === "itensCompra" &&
+          (!Number.isFinite(registro.valorUnitario) || registro.valorUnitario < 0)) {
+        avisos.push(local + " com preço inválido.");
+      }
+      if (["itensCompra", "listaCompras"].includes(nome) &&
+          (!Number.isFinite(registro.quantidade) || registro.quantidade <= 0)) {
+        avisos.push(local + " com quantidade inválida.");
+      }
+    });
+  }
+
+  const vinculos = [
+    ["produtos", "produtoBaseId", "produtosBase"],
+    ["compras", "estabelecimentoId", "estabelecimentos"],
+    ["itensCompra", "compraId", "compras"],
+    ["itensCompra", "produtoId", "produtos"],
+    ["listaCompras", "produtoBaseId", "produtosBase"]
+  ];
+  for (const [origem, campo, destino] of vinculos) {
+    if (!Array.isArray(dados[origem])) continue;
+    dados[origem].forEach((registro, indice) => {
+      if (!ids[destino].has(registro?.[campo])) {
+        avisos.push(origem + " #" + (indice + 1) + " com " + campo + " inválido.");
+      }
+    });
+  }
+  return { valido: avisos.length === 0, avisos };
 }
 
 async function obterDadosParaExportacao() {
@@ -302,6 +307,7 @@ async function selecionarArquivoImportacao(e) {
     return;
   }
 
+  let restaurado = false;
   try {
     const texto = await arquivo.text();
     const backup = JSON.parse(texto);
@@ -322,28 +328,11 @@ async function selecionarArquivoImportacao(e) {
       throw new Error("Estrutura de dados do backup inválida.");
     }
 
-    const nomesStores = [
-      "produtosBase",
-      "produtos",
-      "estabelecimentos",
-      "compras",
-      "itensCompra",
-      "listaCompras"
-    ];
-
-    for (const nome of nomesStores) {
-      if (!Array.isArray(backup.dados[nome])) {
-        throw new Error(
-          `O backup não contém uma lista válida de ${nome}.`
-        );
-      }
-    }
-
     const integridade = validarIntegridadeDados(backup.dados);
 
     if (!integridade.valido) {
       throw new Error(
-        "O backup contém inconsistências nos relacionamentos:\n\n" +
+        "O backup contém registros ou relacionamentos inválidos:\n\n" +
         integridade.avisos.join("\n")
       );
     }
@@ -358,8 +347,6 @@ async function selecionarArquivoImportacao(e) {
       `Itens de compra: ${backup.dados.itensCompra.length}\n` +
       `Itens da lista: ${backup.dados.listaCompras.length}`;
 
-    console.log("Backup validado:", backup);
-
     const confirmar = confirm(
       `${resumo}\n\n` +
       `ATENÇÃO!\n` +
@@ -372,9 +359,8 @@ async function selecionarArquivoImportacao(e) {
       return;
     }
 
-    console.log("Restauração autorizada:", backup);
-
     await restaurarDadosAtomico(backup.dados);
+    restaurado = true;
 
     await carregarProdutosBase();
     await carregarProdutos();
@@ -391,7 +377,10 @@ async function selecionarArquivoImportacao(e) {
     alert("Dados restaurados com sucesso.");
 
   } catch (erro) {
-    console.error("Erro ao importar backup:", erro);
+    if (restaurado) {
+      alert("Dados restaurados. Reabra o aplicativo para atualizar a tela.");
+      return;
+    }
     alert(
       `Não foi possível importar o backup.\n\n${erro.message}`
     );

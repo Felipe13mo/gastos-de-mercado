@@ -1,0 +1,33 @@
+"""Execute da raiz do projeto com Python e Playwright."""
+import shutil
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import sync_playwright
+
+
+class Servidor(SimpleHTTPRequestHandler):
+    def translate_path(self, path):
+        return super().translate_path(path.removeprefix("/gastos-de-mercado"))
+
+    def log_message(self, *args):
+        pass
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), Servidor) as servidor, sync_playwright() as pw:
+    Thread(target=servidor.serve_forever, daemon=True).start()
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page()
+    logs = []
+    page.on("console", lambda msg: logs.append(msg.text))
+    page.goto(f"http://127.0.0.1:{servidor.server_port}/gastos-de-mercado/")
+    page.evaluate("async () => { await navigator.serviceWorker.ready }")
+    page.evaluate(Path("tests/restauracao.js").read_text())
+    page.context.set_offline(True)
+    page.reload()
+    assert page.evaluate("async () => JSON.stringify((await obterDadosParaExportacao()).dados) === sessionStorage.esperado")
+    assert not any("FICTICIO" in msg or "Backup validado" in msg or "Restauração autorizada" in msg for msg in logs)
+    browser.close()
+    servidor.shutdown()
+    print("Restauração e reabertura offline verificadas.")
