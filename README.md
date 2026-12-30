@@ -12,7 +12,7 @@ Para verificar o modo offline, abra o aplicativo com o servidor ativo, aguarde a
 
 O Service Worker armazena arquivos do aplicativo. O IndexedDB guarda os registros. Limpar os dados do site pode apagar o histórico. Não há sincronização automática entre navegadores ou origens.
 
-Exporte o JSON para um local privado fora do repositório. Confira `integridade.avisos` e mantenha uma cópia anterior. A importação substitui toda a base. Verifique a cópia em um perfil descartável antes de usá-la. Evite excluir produtos e estabelecimentos vinculados a compras.
+Exporte o JSON para um local privado fora do repositório. Confira `integridade.avisos` e mantenha uma cópia anterior. A importação substitui toda a base. Verifique a cópia em um perfil descartável antes de usá-la. O aplicativo bloqueia a exclusão de cadastros vinculados. Excluir uma compra após confirmação remove também seus itens.
 
 ## Testar a restauração
 
@@ -23,3 +23,5 @@ Na raiz, em ambiente Python isolado, execute `python -m pip install playwright`,
 O HTML carrega scripts clássicos em ordem. `js/app.js` coordena a navegação, os módulos em `js/modules/` usam os repositórios em `js/db/` e o estado fica em `js/state/appState.js`. O banco GastosDeMercado e o JSON estão na versão 1, com versões independentes.
 
 Consulte o [contexto](PROJECT_CONTEXT.md), as [orientações de contribuição](AGENTS.md), a [auditoria](docs/AUDITORIA_TECNICA.md) e o [roadmap com proposta de testes](docs/ROADMAP.md). Abra PRs para `develop`. A publicação no GitHub Pages é uma operação separada.
+
+O mesmo comando executa `tests/integridade.js` após a reabertura offline. Ele verifica vínculos, exclusão seletiva de compras, limpeza da lista e da base e abortos após o sucesso de requisições individuais. As operações destrutivas usam apenas o perfil descartável.

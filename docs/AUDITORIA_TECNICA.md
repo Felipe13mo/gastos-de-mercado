@@ -4,6 +4,8 @@ Base analisada em develop, commit `7f0ece5`. Inspeção estática dos fluxos de 
 
 **Atualização da Tarefa 002** — A1 e A6 corrigidos. A validação de A5 agora exige chaves numéricas e cobre também a lista. A revisão dos cadastros e as decisões sobre migração continuam pendentes. A reprodução de A1 agora deve indicar dados inválidos e preservar a compra mesmo ao chamar a camada de banco diretamente. Consulte [os testes](../README.md#testar-a-restauração).
 
+**Atualização da Tarefa 003** — A2, A3 e A4 corrigidos nos fluxos de escrita. A suíte em tests/integridade.js exercita bloqueio de vínculos, exclusão seletiva e abortos tardios. Dados antigos inconsistentes não são modificados automaticamente. A7 e A8 seguem pendentes.
+
 ## A1 · Crítico — restauração pode apagar a base mesmo informando erro
 
 [Validação](../js/app.js#L321-L349) exige seis arrays e verifica vínculos, mas aceita um item da lista sem chave. [Restauração](../js/db/database.js#L258-L327) usa uma única transação e aguarda sua conclusão no caminho de sucesso. Porém, após enfileirar os seis clear(), um add() pode lançar uma exceção síncrona. A Promise rejeitada não aborta por si só a transação. As operações já enfileiradas podem ser confirmadas.

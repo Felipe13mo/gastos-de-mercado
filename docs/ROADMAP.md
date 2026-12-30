@@ -10,6 +10,8 @@ A tarefa 001 estabelece a documentação. As fases seguintes são propostas para
 | 4 | Só então propor o modelo, comparar alternativas e planejar migrações, incluindo A8. | Documentar relações, regras de exclusão, precisão, compatibilidade e resultados dos ensaios abaixo antes de alterar a base. |
 | 5 | Revisar UI/UX pelos fluxos mais usados, testar em celular e reavaliar a tela de preços. Tratar A7. | Comparar passos e erros nas tarefas observadas. Validar teclado, foco dos modais, histórico, atualização do cache e uso offline em subpasta. |
 
+As tarefas 002 e 003 implementaram as proteções de escrita das etapas 1 e 2. O próximo passo é revisar os cadastros com o usuário antes de decidir mudanças estruturais. A recuperação de dados legados inconsistentes exige avaliação separada.
+
 ## Migração segura
 
 1. Versionar banco e JSON separadamente. Criar amostras fictícias de cada versão suportada e registrar os resultados esperados por ID, data, quantidade, preço e total.

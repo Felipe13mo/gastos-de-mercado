@@ -985,10 +985,6 @@ async function excluirCompra(id) {
   if (!confirm("Excluir esta compra e seus itens?")) return;
 
   try {
-    // Primeiro exclui os itens vinculados no IndexedDB
-    await itensCompraRepository.excluirPorCompraId(id);
-
-    // Depois exclui a compra no IndexedDB
     await comprasRepository.excluir(id);
 
     // Atualiza os arrays em memória

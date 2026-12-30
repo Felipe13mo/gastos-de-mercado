@@ -17,18 +17,5 @@ const itensCompraRepository = {
 
   async excluir(id) {
     return db.itensCompra.excluir(id);
-  },
-
-  async excluirPorCompraId(compraId) {
-    const itens = await this.listar();
-
-    const itensDaCompra = itens.filter(
-      item => Number(item.compraId) === Number(compraId)
-    );
-
-    await Promise.all(
-      itensDaCompra.map(item => this.excluir(item.id))
-    );
   }
-
 };

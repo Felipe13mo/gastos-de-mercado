@@ -1,4 +1,4 @@
-const CACHE_NAME = "gastos-de-mercado-v2";
+const CACHE_NAME = "gastos-de-mercado-v3";
 
 const ARQUIVOS_CACHE = [
   "./",

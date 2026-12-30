@@ -392,12 +392,8 @@ async function limparListaCompras() {
 
   try {
 
-    await Promise.all(
-      listaCompras.map(
-        item => listaComprasRepository.excluir(item.id)
-      )
-    );
-
+    await listaComprasRepository.limpar();
+    itemListaEditandoId = null;
     listaCompras = [];
     renderListaCompras();
 

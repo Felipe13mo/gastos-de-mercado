@@ -539,6 +539,14 @@ function editarProdutoBase(id) {
 
 
 async function salvarProduto(e) {
+  try {
+    await persistirProduto(e);
+  } catch (erro) {
+    alert(erro instanceof ErroIntegridade ? erro.message : "Não foi possível salvar o produto.");
+  }
+}
+
+async function persistirProduto(e) {
   e.preventDefault();
 
   const produtoBaseId = Number(
@@ -765,7 +773,7 @@ async function excluirCadastroProduto(id) {
     atualizarTudo();
   } catch (erro) {
     console.error("Erro ao excluir Produto:", erro);
-    alert("Não foi possível excluir o produto.");
+    alert(erro instanceof ErroIntegridade ? erro.message : "Não foi possível excluir o produto.");
   }
 }
 

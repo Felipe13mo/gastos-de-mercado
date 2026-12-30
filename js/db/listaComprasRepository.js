@@ -1,5 +1,9 @@
 const listaComprasRepository = {
 
+  limpar() {
+    return db.listaCompras.limpar();
+  },
+
   async listar() {
     return await db.listaCompras.listar();
   },
