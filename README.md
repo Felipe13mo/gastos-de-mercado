@@ -1,0 +1,21 @@
+# Gastos de Mercado
+
+PWA pessoal para organizar a lista de compras, cadastrar produtos e estabelecimentos e acompanhar compras e preços. A tela de preços está temporariamente oculta. O aplicativo funciona sem backend e guarda os dados no navegador, no dispositivo e na origem usados.
+
+## Executar localmente
+
+Na raiz do projeto, com Python 3, execute `python3 -m http.server 8000 --bind 127.0.0.1` e abra [localhost](http://127.0.0.1:8000/). Não há etapa de compilação. Use um perfil separado e dados fictícios.
+
+Para verificar o modo offline, abra o aplicativo com o servidor ativo, aguarde a ativação do Service Worker, recarregue e simule a desconexão nas ferramentas do navegador. Reabra a página e confira se uma compra fictícia continua disponível. Volte ao modo online ao terminar.
+
+## Cuidados com os dados
+
+O Service Worker armazena arquivos do aplicativo. O IndexedDB guarda os registros. Limpar os dados do site pode apagar o histórico. Não há sincronização automática entre navegadores ou origens.
+
+Exporte o JSON para um local privado fora do repositório. Confira `integridade.avisos` e mantenha uma cópia anterior. A importação substitui toda a base. **Uma restauração com erro pode apagar registros**. Verifique a cópia em um perfil descartável antes de usá-la. Evite excluir produtos e estabelecimentos vinculados a compras.
+
+## Desenvolvimento
+
+O HTML carrega scripts clássicos em ordem. `js/app.js` coordena a navegação, os módulos em `js/modules/` usam os repositórios em `js/db/` e o estado fica em `js/state/appState.js`. O banco GastosDeMercado e o JSON estão na versão 1, com versões independentes.
+
+Consulte o [contexto](PROJECT_CONTEXT.md), as [orientações de contribuição](AGENTS.md), a [auditoria](docs/AUDITORIA_TECNICA.md) e o [roadmap com proposta de testes](docs/ROADMAP.md). Abra PRs para `develop`. A publicação no GitHub Pages é uma operação separada.

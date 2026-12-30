@@ -1,0 +1,19 @@
+# Exportações pessoais, inclusive cópias renomeadas com sufixos
+gastos-de-mercado-backup-*
+backup/
+backups/
+backup*.json
+*.backup.json
+*-backup.json
+*.bak
+private/
+privado/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+node_modules/
+test-results/
+playwright-report/
