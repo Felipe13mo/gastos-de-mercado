@@ -162,7 +162,11 @@ itensCompra.produtoId
     → produtos.id
 ```
 
-Esses relacionamentos devem permanecer válidos.
+A lista também referencia produtosBase.id por listaCompras.produtoBaseId.
+
+A tabela vinculosDB orienta a validação dos backups e as escritas. Criação e edição verificam os vínculos na própria transação de escrita. A edição exige que o registro ainda exista. A exclusão de um produto base, produto ou estabelecimento com dependências é bloqueada. A exclusão confirmada de uma compra remove seus itens na mesma transação. Sem índices adicionais, a exclusão percorre as coleções dependentes.
+
+As escritas só comunicam sucesso em complete. O estado em memória deve ser atualizado depois dessa confirmação. As verificações não reparam automaticamente vínculos antigos.
 
 Alterações no modelo de dados devem considerar seus impactos sobre:
 
@@ -440,7 +444,7 @@ itensCompra
 listaCompras
 ```
 
-A operação exige confirmação do usuário e também limpa o estado em memória.
+A operação exige confirmação do usuário e usa uma transação para os seis stores. Após a confirmação da gravação, limpa o estado em memória. A limpeza exclusiva da lista usa clear em uma única transação.
 
 ---
 
@@ -464,7 +468,7 @@ Service Worker → arquivos da aplicação
 IndexedDB      → dados do usuário
 ```
 
-O Service Worker utiliza o cache versionado `gastos-de-mercado-v2`.
+O Service Worker utiliza o cache versionado `gastos-de-mercado-v3`.
 
 A versão do cache deve ser incrementada quando necessário para garantir
 que novas versões dos arquivos estáticos sejam disponibilizadas aos

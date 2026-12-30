@@ -85,7 +85,7 @@ async function excluirEstabelecimento(id) {
     atualizarTudo();
   } catch (erro) {
     console.error("Erro ao excluir estabelecimento:", erro);
-    alert("Não foi possível excluir o estabelecimento.");
+    alert(erro instanceof ErroIntegridade ? erro.message : "Não foi possível excluir o estabelecimento.");
   }
 }
 

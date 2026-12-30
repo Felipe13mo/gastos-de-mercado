@@ -68,37 +68,82 @@ function abrirBanco() {
 }
 
 
-/*
- * Cria um registro
- */
-async function criarRegistro(storeName, dados) {
+// As mesmas relações orientam a escrita, a exclusão e a validação do backup.
+const vinculosDB = [
+  ["produtos", "produtoBaseId", "produtosBase"],
+  ["compras", "estabelecimentoId", "estabelecimentos"],
+  ["itensCompra", "compraId", "compras"],
+  ["itensCompra", "produtoId", "produtos"],
+  ["listaCompras", "produtoBaseId", "produtosBase"]
+];
 
-  const db = await abrirBanco();
+class ErroIntegridade extends Error {}
 
+// Enfileirar apenas operações IndexedDB. O sucesso de uma requisição
+// ainda pode ser seguido pelo aborto da transação inteira.
+async function escrever(stores, executar) {
+  const banco = await abrirBanco();
   return new Promise((resolve, reject) => {
+    const tx = banco.transaction(stores, "readwrite");
+    let causa;
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(causa || tx.error || new Error("Gravação cancelada."));
 
-    const transaction = db.transaction(
-      storeName,
-      "readwrite"
-    );
+    function proteger(acao) {
+      if (causa) return;
+      try {
+        acao();
+      } catch (erro) {
+        causa = erro;
+        tx.abort();
+      }
+    }
 
-    const store = transaction.objectStore(
-      storeName
-    );
+    function aoLer(pedido, usar) {
+      pedido.onsuccess = () => proteger(() => usar(pedido.result));
+    }
 
-    const request = store.add(dados);
-
-    request.onsuccess = () => {
-      resolve(dados);
-    };
-
-    request.onerror = () => {
-      reject(request.error);
-    };
-
+    proteger(() => executar(nome => tx.objectStore(nome), aoLer));
   });
 }
 
+async function gravarRegistro(nome, dados, editar) {
+  const registro = structuredClone(dados);
+  if (!Number.isSafeInteger(registro.id) || registro.id <= 0) {
+    throw new ErroIntegridade("Identificador inválido.");
+  }
+  const referencias = vinculosDB.filter(([origem]) => origem === nome);
+  const stores = [nome, ...referencias.map(([, , destino]) => destino)];
+  await escrever(stores, (store, aoLer) => {
+    function exigirRegistro(destino, id) {
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new ErroIntegridade("Referência inválida.");
+      }
+      aoLer(store(destino).getKey(id), chave => {
+        if (chave === undefined) {
+          throw new ErroIntegridade("Cadastro inexistente. Recarregue os dados.");
+        }
+      });
+    }
+
+    if (editar) exigirRegistro(nome, registro.id);
+    for (const [, campo, destino] of referencias) {
+      exigirRegistro(destino, registro[campo]);
+    }
+    // As leituras anteriores podem abortar a escrita antes do commit.
+    if (editar) store(nome).put(registro);
+    else store(nome).add(registro);
+  });
+  return registro;
+}
+
+function criarRegistro(nome, dados) {
+  return gravarRegistro(nome, dados, false);
+}
+
+function atualizarRegistro(nome, dados) {
+  return gravarRegistro(nome, dados, true);
+}
 
 /*
  * Busca um registro pelo ID
@@ -164,94 +209,31 @@ async function listarRegistros(storeName) {
 }
 
 
-/*
- * Atualiza um registro
- */
-async function atualizarRegistro(storeName, dados) {
-
-  const db = await abrirBanco();
-
-  return new Promise((resolve, reject) => {
-
-    const transaction = db.transaction(
-      storeName,
-      "readwrite"
-    );
-
-    const store = transaction.objectStore(
-      storeName
-    );
-
-    const request = store.put(dados);
-
-    request.onsuccess = () => {
-      resolve(dados);
-    };
-
-    request.onerror = () => {
-      reject(request.error);
-    };
-
+async function excluirRegistro(nome, id) {
+  const dependencias = vinculosDB.filter(([, , destino]) => destino === nome);
+  const stores = [nome, ...dependencias.map(([origem]) => origem)];
+  await escrever(stores, (store, aoLer) => {
+    for (const [origem, campo] of dependencias) {
+      aoLer(store(origem).getAll(), registros => {
+        for (const registro of registros) {
+          if (Number(registro[campo]) !== id) continue;
+          if (nome === "compras" && origem === "itensCompra") {
+            store(origem).delete(registro.id);
+          } else {
+            throw new ErroIntegridade("Cadastro em uso. A exclusão foi bloqueada para preservar os vínculos.");
+          }
+        }
+      });
+    }
+    store(nome).delete(id);
   });
+  return true;
 }
 
-
-/*
- * Exclui um registro
- */
-async function excluirRegistro(storeName, id) {
-
-  const db = await abrirBanco();
-
-  return new Promise((resolve, reject) => {
-
-    const transaction = db.transaction(
-      storeName,
-      "readwrite"
-    );
-
-    const store = transaction.objectStore(
-      storeName
-    );
-
-    const request = store.delete(id);
-
-    request.onsuccess = () => {
-      resolve(true);
-    };
-
-    request.onerror = () => {
-      reject(request.error);
-    };
-
-  });
-}
-
-async function limparStore(storeName) {
-
-  const db = await abrirBanco();
-
-  return new Promise((resolve, reject) => {
-
-    const transaction = db.transaction(
-      storeName,
-      "readwrite"
-    );
-
-    const store = transaction.objectStore(
-      storeName
-    );
-
-    const request = store.clear();
-
-    request.onsuccess = () => {
-      resolve(true);
-    };
-
-    request.onerror = () => {
-      reject(request.error);
-    };
-
+function limparTudo() {
+  const nomes = Object.values(DB_CONFIG.stores);
+  return escrever(nomes, store => {
+    for (const nome of nomes) store(nome).clear();
   });
 }
 
@@ -289,45 +271,7 @@ async function restaurarDadosAtomico(dados) {
  */
 const db = {
 
-  limpar: {
-
-    produtos() {
-      return limparStore(
-        DB_CONFIG.stores.produtos
-      );
-    },
-
-    produtosBase() {
-      return limparStore(
-        DB_CONFIG.stores.produtosBase
-      );
-    },
-
-    estabelecimentos() {
-      return limparStore(
-        DB_CONFIG.stores.estabelecimentos
-      );
-    },
-
-    compras() {
-      return limparStore(
-        DB_CONFIG.stores.compras
-      );
-    },
-
-    itensCompra() {
-      return limparStore(
-        DB_CONFIG.stores.itensCompra
-      );
-    },
-
-    listaCompras() {
-      return limparStore(
-        DB_CONFIG.stores.listaCompras
-      );
-    }
-
-  },
+  limparTudo,
 
   produtos: {
 
@@ -525,6 +469,10 @@ const db = {
 
 
   listaCompras: {
+    limpar() {
+      return escrever(["listaCompras"], store => store("listaCompras").clear());
+    },
+
 
     listar() {
       return listarRegistros(

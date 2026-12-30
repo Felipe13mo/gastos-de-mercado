@@ -157,14 +157,7 @@ function validarIntegridadeDados(dados) {
     });
   }
 
-  const vinculos = [
-    ["produtos", "produtoBaseId", "produtosBase"],
-    ["compras", "estabelecimentoId", "estabelecimentos"],
-    ["itensCompra", "compraId", "compras"],
-    ["itensCompra", "produtoId", "produtos"],
-    ["listaCompras", "produtoBaseId", "produtosBase"]
-  ];
-  for (const [origem, campo, destino] of vinculos) {
+  for (const [origem, campo, destino] of vinculosDB) {
     if (!Array.isArray(dados[origem])) continue;
     dados[origem].forEach((registro, indice) => {
       if (!ids[destino].has(registro?.[campo])) {
@@ -414,14 +407,7 @@ async function limpar() {
 
   try {
 
-    await Promise.all([
-      db.limpar.produtos(),
-      db.limpar.produtosBase(),
-      db.limpar.estabelecimentos(),
-      db.limpar.compras(),
-      db.limpar.itensCompra(),
-      db.limpar.listaCompras()
-    ]);
+    await db.limparTudo();
 
   } catch (erro) {
 
@@ -442,8 +428,17 @@ async function limpar() {
   compras=[];
   itensCompra=[];
   listaCompras = [];
+  produtosFiltrados = [];
+  produtosBaseFiltrados = [];
+  produtoEditandoId = null;
+  produtoBaseEditandoId = null;
+  produtoBaseAbertoAPartirDoProduto = false;
+  itemListaEditandoId = null;
+  produtoBaseHistoricoComprasId = null;
   compraSelecionadaId=null;
   produtoPrecoSelecionadoId=null;
+  atualizarCategoriasProdutosBase();
+  atualizarTudo();
   mostrarTela("inicio");
   alert("Todos os dados foram apagados.");
 }
