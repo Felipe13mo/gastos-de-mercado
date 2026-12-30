@@ -12,7 +12,11 @@ Para verificar o modo offline, abra o aplicativo com o servidor ativo, aguarde a
 
 O Service Worker armazena arquivos do aplicativo. O IndexedDB guarda os registros. Limpar os dados do site pode apagar o histórico. Não há sincronização automática entre navegadores ou origens.
 
-Exporte o JSON para um local privado fora do repositório. Confira `integridade.avisos` e mantenha uma cópia anterior. A importação substitui toda a base. **Uma restauração com erro pode apagar registros**. Verifique a cópia em um perfil descartável antes de usá-la. Evite excluir produtos e estabelecimentos vinculados a compras.
+Exporte o JSON para um local privado fora do repositório. Confira `integridade.avisos` e mantenha uma cópia anterior. A importação substitui toda a base. Verifique a cópia em um perfil descartável antes de usá-la. Evite excluir produtos e estabelecimentos vinculados a compras.
+
+## Testar a restauração
+
+Na raiz, em ambiente Python isolado, execute `python -m pip install playwright`, `python -m playwright install chromium` e `python tests/restauracao.py`. O teste prefere o Chromium do sistema quando disponível. Usa servidor temporário em loopback, perfil descartável e dados fictícios. Verifica validação, cancelamento, reversão por falhas síncronas e assíncronas, importação válida e reabertura offline. Não há dependência nova na aplicação.
 
 ## Desenvolvimento
 
