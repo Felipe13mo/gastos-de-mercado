@@ -38,6 +38,8 @@ Experimente **Colar cupom → Usar exemplo → Revisar itens**. Desmarque uma li
 
 A página utiliza o banco IndexedDB isolado `ensaio-v2-interface`. As alterações persistem entre recargas na mesma origem. Use somente dados fictícios. O menu de configurações exporta e restaura backups da própria demonstração, reinicia os exemplos mediante confirmação e analisa backups v1 ou v2 sem gravá-los. A página não registra Service Worker nem migra o banco do aplicativo.
 
-A demonstração usa um nível de agrupamento e apresenta o último preço do mesmo cadastro. O formulário de produto combina os campos no nome de exibição. A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, escolha um produto de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar.
+O catálogo permite cadastrar ou reutilizar uma base, categoria, subcategoria e variação no formulário de produto. Para registrar outro tamanho, copie o produto como nova embalagem. A lista aceita uma base ampla, uma variação ou um produto específico. A edição mantém os nomes registrados nas compras anteriores. Os nomes antigos continuam inteiros até a revisão manual.
+
+A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, escolha um produto de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar.
 
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.
