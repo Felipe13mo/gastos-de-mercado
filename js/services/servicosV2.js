@@ -7,25 +7,81 @@ function servicosV2(conexao) {
     if (!ok) throw new Error(mensagem);
   }
 
+  function atualizarProduto(r, registro) {
+    const anterior = r.produtos.buscar(registro.id);
+    for (const campo of ["venda", "conteudo", "kit"]) {
+      exigir(JSON.stringify(anterior[campo]) === JSON.stringify(registro[campo]),
+        "Crie um produto para a nova apresentação");
+    }
+    if (anterior.produtoBaseId !== registro.produtoBaseId) {
+      for (const item of r.listaCompras.listar()) {
+        if (item.produtoId === registro.id) {
+          r.listaCompras.atualizar({ ...item, produtoBaseId: registro.produtoBaseId });
+        }
+      }
+    }
+    return r.produtos.atualizar(registro);
+  }
+
+  // Cada nome é resolvido no seu contexto. Cancelar uma etapa desfaz todo o cadastro.
+  function salvarProduto(entrada) {
+    const { id, base, variacao, categoria, subcategoria, campos } = structuredClone(entrada);
+    const chave = s => s.trim().normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+    return repo.escrever(r => {
+      function localizar(tabela, nome, escopo = {}) {
+        const encontrados = tabela.listar().filter(x => chave(x.nome) === chave(nome) &&
+          Object.entries(escopo).every(([k,v]) => x[k] === v));
+        exigir(encontrados.length <= 1, "Há mais de um cadastro com este nome. Revise o catálogo.");
+        return encontrados[0];
+      }
+
+      exigir(base.trim(), "Informe o produto base.");
+      const anterior = id ? r.produtos.buscar(id) : null;
+      let b = localizar(r.produtosBase, base);
+      if (!b) {
+        exigir(!subcategoria || categoria, "Informe a categoria da subcategoria.");
+        let grupo;
+        if (categoria) {
+          grupo = localizar(r.categorias, categoria, { paiId: undefined }) ||
+            r.categorias.criar({ nome: categoria.trim() });
+          if (subcategoria) {
+            const paiId = grupo.id;
+            grupo = localizar(r.categorias, subcategoria, { paiId }) ||
+              r.categorias.criar({ nome: subcategoria.trim(), paiId });
+          }
+        }
+        b = r.produtosBase.criar({ nome: base.trim(), ...(grupo && { categoriaId: grupo.id }) });
+      }
+      const produto = { produtoBaseId: b.id, venda: campos.venda };
+      if (variacao?.trim()) {
+        const escopo = { produtoBaseId: b.id };
+        const v = localizar(r.variacoes, variacao, escopo) ||
+          r.variacoes.criar({ nome: variacao.trim(), ...escopo });
+        produto.variacaoId = v.id;
+      }
+      for (const k of ["marca", "complemento", "ean", "conteudo", "kit"]) {
+        if (campos[k]) produto[k] = campos[k];
+      }
+      if (produto.ean && produto.ean !== anterior?.ean) {
+        exigir(eanValido(produto.ean), "Código de barras inválido. Confira os dígitos.");
+        exigir(!r.produtos.listar().some(x => x.ean === produto.ean && x.id !== id),
+          "Este código de barras já pertence a outro produto.");
+      }
+      if (anterior) {
+        produto.id = id;
+        if (anterior.kit === false && !produto.kit) produto.kit = false;
+        return atualizarProduto(r, produto);
+      }
+      return r.produtos.criar(produto);
+    });
+  }
+
   function cadastro(nome) {
     return {
       listar: async () => (await repo.ler())[nome],
       criar: campos => repo.escrever(r => r[nome].criar(campos)),
       atualizar: registro => repo.escrever(r => {
-        if (nome === "produtos") {
-          const anterior = r.produtos.buscar(registro.id);
-          for (const campo of ["venda", "conteudo", "kit"]) {
-            exigir(JSON.stringify(anterior[campo]) === JSON.stringify(registro[campo]),
-              "Crie um produto para a nova apresentação");
-          }
-          if (anterior.produtoBaseId !== registro.produtoBaseId) {
-            for (const item of r.listaCompras.listar()) {
-              if (item.produtoId === registro.id) {
-                r.listaCompras.atualizar({ ...item, produtoBaseId: registro.produtoBaseId });
-              }
-            }
-          }
-        }
+        if (nome === "produtos") return atualizarProduto(r, registro);
         return r[nome].atualizar(registro);
       }),
       excluir: id => repo.escrever(r => r[nome].excluir(id))
@@ -268,7 +324,7 @@ function servicosV2(conexao) {
       })
     },
     pendencias: async () => (await repo.ler()).pendenciasMigracao,
-    identificar, historico, gastos, excluirCompra, planejar,
+    salvarProduto, identificar, historico, gastos, excluirCompra, planejar,
     marcar: (id, comprado) => repo.escrever(r =>
       r.listaCompras.atualizar({ ...r.listaCompras.buscar(id), comprado }))
   };

@@ -4,7 +4,9 @@ const demo = (() => {
   const siglas = { un: "UN", kg: "KG", g: "G", l: "L", ml: "ML" };
   const unidade = (u) => siglas[u.toLowerCase()] || "UN";
   const rotulo = (u) => (u === "L" ? u : u.toLowerCase());
-  let db,
+  let dadosCatalogo,
+    plano,
+    db,
     servicos,
     exemplo,
     locais,
@@ -67,7 +69,10 @@ const demo = (() => {
   };
 
   function carregar(d) {
-    const grupos = new Map(d.categorias.map((x) => [x.id, x.nome]));
+    dadosCatalogo = d;
+    const grupos = new Map(
+      d.categorias.map((x) => [x.id, catalogoUI.grupo(d, x)]),
+    );
     const porBase = new Map(d.produtosBase.map((x) => [x.id, x]));
     locais = d.estabelecimentos.map((x) => x.id);
     ids = d.produtos.map((x) => x.id);
@@ -79,7 +84,7 @@ const demo = (() => {
       ...d.produtos.map((x) => {
         const b = porBase.get(x.produtoBaseId);
         return [
-          b.nome,
+          catalogoUI.nome(d, x),
           grupos.get(b.categoriaId) || "Sem classificação",
           rotulo(x.venda),
         ];
@@ -90,7 +95,12 @@ const demo = (() => {
       list.length,
       ...d.listaCompras.map((x) => ({
         key: x.id,
-        id: ids.indexOf(x.produtoId),
+        alvo: Object.fromEntries(
+          ["produtoId", "produtoBaseId", "variacaoId"]
+            .filter((k) => k in x)
+            .map((k) => [k, x[k]]),
+        ),
+        unidade: x.unidade,
         q: Number(x.quantidade),
         done: x.comprado,
       })),
@@ -111,6 +121,7 @@ const demo = (() => {
                 Number(x.quantidade),
                 Math.round(Number(x.precoUnitario) * 100),
               ),
+              historico: catalogoUI.apresentacao(x.apresentacao),
               fiscal: x.totalCentavos,
             })),
         }))
@@ -162,6 +173,7 @@ const demo = (() => {
   }
   async function recarregar() {
     carregar(await bancoV2.lerDados(db));
+    plano = await servicos.planejar();
   }
 
   async function salvar() {
@@ -230,10 +242,11 @@ const demo = (() => {
   async function finalizar() {
     const novos = { produtosBase: [], produtosPorLinha: {} };
     const grupo = (await servicos.categorias.listar()).find(
-      (x) => x.nome === "Importados",
+      (x) => x.nome === "Importados" && !x.paiId,
     );
     const criados = new Map();
-    let proximo = Math.max(0, ...bases) + 1;
+    let proximo =
+      Math.max(0, ...dadosCatalogo.produtosBase.map((x) => x.id)) + 1;
     for (const [i, x] of draft.items.entries()) {
       if (!x.selected || ids[x.id]) continue;
       const [nome, , u] = products[x.id];
@@ -249,23 +262,32 @@ const demo = (() => {
     await recarregar();
   }
 
-  async function produto(nome, grupo, u) {
-    const categoria = (await servicos.categorias.listar()).find(
-      (x) => x.nome === grupo,
-    );
-    const p = await bancoV2.alterar(db, (d) => {
-      const id = Math.max(0, ...d.produtosBase.map((x) => x.id)) + 1;
-      d.produtosBase.push({ id, nome, categoriaId: categoria.id });
-      const p = {
-        id: Math.max(0, ...d.produtos.map((x) => x.id)) + 1,
-        produtoBaseId: id,
-        venda: unidade(u),
-      };
-      d.produtos.push(p);
-      return p;
-    });
+  async function produto(entrada) {
+    const p = await servicos.salvarProduto(entrada);
     await recarregar();
     return ids.indexOf(p.id);
+  }
+  async function gerenciar(tipo, operacao, entrada) {
+    if (
+      ![
+        "categorias",
+        "produtosBase",
+        "variacoes",
+        "produtos",
+        "identificacoesFiscais",
+      ].includes(tipo)
+    )
+      throw Error("Cadastro inválido");
+    try {
+      await servicos[tipo][operacao](entrada);
+    } catch (e) {
+      if (operacao === "excluir")
+        throw Error(
+          "Não foi possível excluir. Verifique vínculos com outros cadastros, lista, rascunho e compras.",
+        );
+      throw e;
+    }
+    await recarregar();
   }
   async function loja(nome) {
     const nova = await servicos.estabelecimentos.criar({
@@ -278,14 +300,7 @@ const demo = (() => {
     await salvar();
   }
 
-  async function atualizarLista(x, key) {
-    const registro = {
-      produtoBaseId: bases[x.id],
-      produtoId: ids[x.id],
-      quantidade: String(x.q),
-      unidade: unidade(products[x.id][2]),
-      comprado: x.done,
-    };
+  async function atualizarLista(registro, key) {
     if (key) await servicos.listaCompras.atualizar({ ...registro, id: key });
     else await servicos.listaCompras.criar(registro);
     await recarregar();
@@ -318,8 +333,7 @@ const demo = (() => {
     const d = arquivo.dados;
     if (
       !d.estabelecimentos.length ||
-      !d.categorias.some((x) => x.nome === "Importados") ||
-      d.listaCompras.some((x) => !x.produtoId) ||
+      !d.categorias.some((x) => x.nome === "Importados" && !x.paiId) ||
       d.rascunhos.some(
         (r) =>
           !r.cabecalho.data ||
@@ -344,6 +358,13 @@ const demo = (() => {
     importar,
     finalizar,
     produto,
+    gerenciar,
+    get catalogo() {
+      return dadosCatalogo;
+    },
+    get plano() {
+      return plano;
+    },
     loja,
     atualizarLista,
     exportar,
