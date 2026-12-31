@@ -447,6 +447,7 @@
   <script src="catalogo.js"></script>
   <script src="persistencia.js"></script>
   <script src="gastos.js"></script>
+  <script src="precos.js"></script>
   <script>
     "use strict";
     const $ = (s) => document.querySelector(s);
@@ -1359,40 +1360,8 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
             },
           );
           break;
-        case "history": {
-          const rows = history(i);
-          modal(
-            products[i][0],
-            "<p>Histórico por " +
-              esc(products[i][2]) +
-              " · mais recentes primeiro</p>" +
-              '<select aria-label="Filtrar por loja" id="filter"><option value="">Todas as lojas</option>' +
-              stores
-                .map(
-                  (x, n) => '<option value="' + n + '">' + esc(x) + "</option>",
-                )
-                .join("") +
-              "</select>" +
-              panel(
-                rows
-                  .map(
-                    (x) =>
-                      '<div data-local="' +
-                      x.store +
-                      '">' +
-                      row(
-                        "detail:" + x.index,
-                        stores[x.store],
-                        day(x.date),
-                        money(x.p),
-                      ) +
-                      "</div>",
-                  )
-                  .join("") || '<p class="pad">Nenhum preço registrado.</p>',
-              ),
-          );
-          break;
-        }
+        case "history":
+          return abrirPrecos(i);
         case "pickList":
         case "pickBuy":
           modal(
@@ -1597,12 +1566,6 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         $("#results").innerHTML = results(t.dataset.search, t.value);
     };
     document.onchange = ({ target: t }) => {
-      if (t.id === "filter")
-        document
-          .querySelectorAll("[data-local]")
-          .forEach(
-            (x) => (x.hidden = t.value !== "" && x.dataset.local !== t.value),
-          );
       if (t.id === "date") {
         if (!t.value) {
           t.value = draft.date;

@@ -121,6 +121,7 @@ const demo = (() => {
                 Number(x.quantidade),
                 Math.round(Number(x.precoUnitario) * 100),
               ),
+              apresentacao: x.apresentacao,
               historico: catalogoUI.apresentacao(x.apresentacao),
               fiscal: x.totalCentavos,
             })),

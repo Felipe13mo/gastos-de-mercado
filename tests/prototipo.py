@@ -65,7 +65,22 @@ def testar(pagina):
     clicar("tag")
     assert "PERA kg" not in pagina.inner_text("main")
     clicar("history:0")
+    detalhe = pagina.inner_text("#precosDetalhes")
+    assert "0,80 a menos" in detalhe and "Último preço por loja" in detalhe
+    assert "4,59/kg" in detalhe and "5,39/kg" in detalhe
     pagina.select_option("#filter", "2")
+    detalhe = pagina.inner_text("#precosDetalhes")
+    assert "Feira da Praça" in detalhe and "Aurora" not in detalhe
+    assert "5,39" not in detalhe and "a menos" not in detalhe
+    assert pagina.evaluate("document.querySelector('dialog').scrollWidth <= document.querySelector('dialog').clientWidth")
+    assert pagina.evaluate("""() => {
+        const custo = (unidade, quantidade, kit = false) =>
+          precoProporcional(750, {venda: "UN", conteudo: {unidade, quantidade}}, kit);
+        return custo("G","500").valor === 1500 && custo("KG","0.5").valor === 1500 &&
+          custo("ML","250").valor === 3000 && custo("L","2").valor === 375 &&
+          custo("UN","3").valor === 250 && custo("UN","3",true) === null &&
+          precoProporcional(750,{venda:"UN"}) === null;
+    }""")
     clicar("close")
     clicar("list")
     conferir_largura()
@@ -243,6 +258,23 @@ def testar(pagina):
     pagina.get_by_role("button",name="Fruta teste").first.click()
     assert "Banana prata" in pagina.inner_text("dialog")
     clicar("close")
+    clicar("receipt")
+    clicar("new")
+    for conteudo, preco in [("8 un", "8,00"), ("12 un", "9,00")]:
+        clicar("pickBuy")
+        pagina.fill("[data-search=toBuy]", "cha jardim")
+        pagina.locator('[data-a^="toBuy:"]').filter(has_text=conteudo).click()
+        pagina.fill("[name=p]", preco)
+        enviar()
+        pagina.wait_for_selector("dialog", state="hidden")
+    clicar("finish")
+    pagina.wait_for_selector(".hero")
+    pagina.reload()
+    clicar("tag")
+    pagina.fill("[data-search=history]", "cha jardim")
+    pagina.locator('[data-a^="history:"]').first.click()
+    detalhe = pagina.inner_text("#precosDetalhes")
+    assert "1,00/un" in detalhe and "0,75/un" in detalhe, detalhe
     assert not erros, erros
 
 
