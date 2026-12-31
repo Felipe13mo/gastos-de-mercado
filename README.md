@@ -42,4 +42,6 @@ O catálogo permite cadastrar ou reutilizar uma base, categoria, subcategoria e 
 
 A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, pesquise por nome, marca ou EAN, toque em um resultado de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar. O editor mostra o subtotal e, quando disponíveis, os últimos preços na loja escolhida e em outra loja até a data da compra. A busca de vínculo exibe até oito resultados por vez. Digite mais termos para refinar.
 
+Na lista, **Só pendentes** oculta os itens marcados. Toque no nome para conferir a origem da estimativa. **Comparar lojas** usa a última compra compatível em cada estabelecimento para a quantidade planejada. Os totais incluem apenas itens pendentes com referência em ambas as lojas. Confira marca, embalagem e data, especialmente para pedidos genéricos. Os preços refletem compras anteriores e podem ter mudado.
+
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.

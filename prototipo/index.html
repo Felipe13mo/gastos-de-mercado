@@ -667,6 +667,112 @@
       render();
       window.scrollTo(0, 0);
     }
+    let soPendentes = false;
+    async function compararLista(a = 0, b = 1) {
+      const { itens, quantidade, totais } = await demo.compararLojas(a, b);
+      const seletor = (i, j, rotulo) =>
+        "<label>" +
+        rotulo +
+        '<select data-loja="' +
+        j +
+        '">' +
+        stores
+          .map(
+            (nome, k) =>
+              '<option value="' +
+              k +
+              '"' +
+              (i === k ? " selected" : "") +
+              ">" +
+              esc(nome) +
+              "</option>",
+          )
+          .join("") +
+        "</select></label>";
+      const diferenca = totais[0] - totais[1];
+      const resumo = quantidade
+        ? panel(
+            '<div class="pad"><b>' +
+              quantidade +
+              " de " +
+              itens.length +
+              " pendentes com preço nas duas lojas</b>" +
+              [a, b]
+                .map(
+                  (loja, i) =>
+                    '<p class="split">' +
+                    esc(stores[loja]) +
+                    "<strong>" +
+                    money(totais[i]) +
+                    "</strong></p>",
+                )
+                .join("") +
+              (diferenca
+                ? money(Math.abs(diferenca)) +
+                  " a menos em " +
+                  esc(stores[diferenca < 0 ? a : b])
+                : "Estimativas iguais") +
+              "</div>",
+          )
+        : "<p>Sem itens pendentes com preço nas duas lojas.</p>";
+      modal(
+        "Comparar lojas",
+        seletor(a, 0, "Primeira loja") +
+          seletor(b, 1, "Segunda loja") +
+          resumo +
+          "<small>Somente itens com preço nas duas lojas entram nos totais. Usamos a última compra compatível em cada loja. Itens genéricos podem ter marcas ou embalagens diferentes.</small>" +
+          itens
+            .map((par) => {
+              const x = par[0];
+              return (
+                "<h3>" +
+                esc(catalogoUI.alvoLista(x).titulo) +
+                " · " +
+                fmt(Number(x.quantidade)) +
+                " " +
+                esc(x.unidade.toLowerCase()) +
+                "</h3>" +
+                panel(
+                  par
+                    .map((item, i) => {
+                      const r = item.referencia;
+                      return (
+                        '<div class="pad"><b>' +
+                        esc(stores[[a, b][i]]) +
+                        "</b> · " +
+                        (r
+                          ? money(item.estimativaCentavos) +
+                            "<small>" +
+                            esc(catalogoUI.apresentacao(r.apresentacao)) +
+                            " · " +
+                            day(r.data) +
+                            " · " +
+                            money(Math.round(Number(r.precoUnitario) * 100)) +
+                            "/" +
+                            esc(r.apresentacao.venda.toLowerCase()) +
+                            "</small>"
+                          : "Sem referência") +
+                        "</div>"
+                      );
+                    })
+                    .join(""),
+                )
+              );
+            })
+            .join(""),
+      );
+      const seletores = dialog.querySelectorAll("[data-loja]");
+      seletores.forEach(
+        (t, i) =>
+          (t.onchange = () => {
+            const valores = [a, b];
+            const nova = Number(t.value);
+            if (nova === valores[1 - i]) valores[1 - i] = valores[i];
+            valores[i] = nova;
+            executar(() => compararLista(...valores));
+          }),
+      );
+    }
     function summary() {
       const pending = list.filter((x) => !x.done),
         done = list.length - pending.length;
@@ -677,7 +783,7 @@
         " de " +
         list.length +
         " comprados</b><b>" +
-        money(sum) +
+        (count || !pending.length ? money(sum) : "Sem preços") +
         '</b></div><div class="track"><i style="width:' +
         (100 * done) / (list.length || 1) +
         '%"></i></div><small>Estimativa de ' +
@@ -768,14 +874,29 @@
           '<div class="split"><h1>Minha lista</h1>' +
           btn("pickList", icon("plus") + "Adicionar", "link") +
           "</div>" +
-          summary();
+          summary() +
+          '<div class="actions">' +
+          btn(
+            "togglePending",
+            soPendentes ? "Mostrar todos" : "Só pendentes",
+            "soft",
+          ) +
+          (stores.length > 1 && demo.plano.pendentes
+            ? btn("compareList", "Comparar lojas", "soft")
+            : "") +
+          "</div>";
+        if (soPendentes && !demo.plano.pendentes)
+          html += "<p>Nenhum item pendente.</p>";
         const estimativas = new Map(
           demo.plano.grupos.flatMap((g) =>
             g.itens.map((x) => [x.id, x.estimativaCentavos]),
           ),
         );
         for (const group of new Set(
-          list.map((x) => catalogoUI.alvoLista(x.alvo).grupo).sort(),
+          list
+            .filter((x) => !soPendentes || !x.done)
+            .map((x) => catalogoUI.alvoLista(x.alvo).grupo)
+            .sort(),
         )) {
           html +=
             "<h3>" +
@@ -789,7 +910,7 @@
                   );
                   const u = x.unidade.toLowerCase(),
                     estimativa = estimativas.get(x.key);
-                  return group !== g
+                  return group !== g || (soPendentes && x.done)
                     ? ""
                     : '<div class="row"><input type="checkbox" aria-label="Marcar ' +
                         esc(name) +
@@ -1319,6 +1440,11 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
             },
           );
           break;
+        case "compareList":
+          return compararLista();
+        case "togglePending":
+          soPendentes = !soPendentes;
+          return render();
         case "linkProduct":
           $("dialog [name=target]").value = i;
           $("#vinculo").textContent = "Vinculado a " + products[i][0];

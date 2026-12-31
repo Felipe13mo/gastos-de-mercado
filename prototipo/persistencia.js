@@ -362,6 +362,7 @@ const demo = (() => {
     get catalogo() {
       return dadosCatalogo;
     },
+    compararLojas: (a, b) => servicos.compararLojas(locais[a], locais[b]),
     get plano() {
       return plano;
     },
