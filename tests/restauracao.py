@@ -30,6 +30,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Servidor) as servidor, sync_playwrigh
     page.wait_for_function("listaCompras.length === 1")
     page.evaluate(Path("tests/integridade.js").read_text())
     assert not any("FICTICIO" in msg or "Backup validado" in msg or "Restauração autorizada" in msg for msg in logs)
+    for script in ("migracaoV2", "bancoV2"):
+        page.add_script_tag(path=f"js/db/{script}.js")
+    page.evaluate(Path("tests/bancoV2.js").read_text())
     browser.close()
     servidor.shutdown()
-    print("Restauração, integridade e reabertura offline verificadas.")
+    print("Restauração, integridade, reabertura offline e ensaios v2 verificados.")
