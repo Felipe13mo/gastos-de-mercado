@@ -33,6 +33,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Servidor) as servidor, sync_playwrigh
     for script in ("migracaoV2", "bancoV2"):
         page.add_script_tag(path=f"js/db/{script}.js")
     page.evaluate(Path("tests/bancoV2.js").read_text())
+    page.add_script_tag(path="js/db/repositoriosV2.js")
+    page.add_script_tag(path="js/services/servicosV2.js")
+    page.evaluate(Path("tests/servicosV2.js").read_text())
     browser.close()
     servidor.shutdown()
-    print("Restauração, integridade, reabertura offline e ensaios v2 verificados.")
+    print("Restauração, integridade, reabertura offline e ensaios e serviços v2 verificados.")
