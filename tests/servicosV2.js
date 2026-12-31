@@ -85,7 +85,8 @@ async () => {
   await rejeitar(() => s.produtos.excluir(1), "produto em uso");
   await s.excluirCompra(compra.id);
   ok(await s.gastos() === 75, "exclusão seletiva");
-  await s.marcar(lista[0].id, true);
+  const generico = lista.find(x => !x.produtoId && !x.variacaoId);
+  await s.marcar(generico.id, true);
   const plano = await s.planejar();
   ok(plano.grupos.length === 2 && plano.pendentes === 2 && plano.estimados === 1 &&
     plano.estimativaCentavos === 200, "agrupamento e cobertura");

@@ -105,10 +105,13 @@ function servicosV2(conexao) {
         r.pendenciasMigracao.excluir(pendenciaId);
       }
       const compra = r.compras.criar(cabecalho);
+      const novosPorBase = new Map();
       for (const [indice, campos] of Object.entries(produtosPorLinha)) {
         const linha = linhas[indice];
         exigir(linha?.selecionada && !linha.produtoId, "Linha incompatível com produto novo");
-        linha.produtoId = r.produtos.criar(campos).id;
+        const chave = JSON.stringify(campos);
+        if (!novosPorBase.has(chave)) novosPorBase.set(chave, r.produtos.criar(campos).id);
+        linha.produtoId = novosPorBase.get(chave);
       }
       const selecionadas = linhas.filter(x => x.selecionada);
       exigir(selecionadas.length, "Selecione ao menos um item");

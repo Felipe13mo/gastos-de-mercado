@@ -382,9 +382,19 @@
     }
   </style>
   <header></header>
-  <main></main>
+  <main>
+    <p>
+      Abra a demonstração em um navegador com JavaScript e armazenamento local
+      habilitados.
+    </p>
+  </main>
   <nav aria-label="Navegação principal"></nav>
   <dialog></dialog>
+  <script src="../js/db/migracaoV2.js"></script>
+  <script src="../js/db/bancoV2.js"></script>
+  <script src="../js/db/repositoriosV2.js"></script>
+  <script src="../js/services/servicosV2.js"></script>
+  <script src="persistencia.js"></script>
   <script>
     "use strict";
     const $ = (s) => document.querySelector(s);
@@ -471,13 +481,11 @@
       ["Arroz", "Mercearia", "kg"],
       ["Leite", "Laticínios", "L"],
     ];
-    const list = products
-      .slice(0, 7)
-      .map((_, id) => ({
-        id,
-        q: [2, 1, 1, 2, 4, 1, 1][id],
-        done: id === 1 || id === 5,
-      }));
+    const list = products.slice(0, 7).map((_, id) => ({
+      id,
+      q: [2, 1, 1, 2, 4, 1, 1][id],
+      done: id === 1 || id === 5,
+    }));
     const line = (id, q, p) => ({ id, q, p, selected: true });
     const lines = (a) => a.map((x) => line(...x));
     const purchases = [
@@ -530,7 +538,12 @@
     ].map(([date, store, items]) => ({ date, store, items: lines(items) }));
     const total = (items) =>
       items.reduce(
-        (s, x) => s + (x.selected ? (x.fiscal ?? Math.round(x.q * x.p)) : 0),
+        (s, x) =>
+          s +
+          (x.selected
+            ? (x.fiscal ??
+              migracaoV2.centavos(String(x.q), (x.p / 100).toFixed(2)))
+            : 0),
         0,
       );
     const history = (id) =>
@@ -566,17 +579,34 @@
         '<div class="error" role="alert"></div></form>';
       dialog.querySelector("form").onsubmit = (e) => {
         e.preventDefault();
-        try {
+        executar(() =>
           save?.(
             Object.fromEntries(new FormData(e.target)),
             e.submitter?.value,
-          );
-        } catch (error) {
-          $(".error").textContent = error.message;
-        }
+          ),
+        );
       };
       if (!dialog.open) dialog.showModal();
       dialog.scrollTop = 0;
+    }
+    async function executar(fn) {
+      if (document.body.inert) return;
+      document.body.inert = true;
+      try {
+        await fn();
+      } catch (error) {
+        if (dialog.open) $(".error").textContent = error.message;
+        else
+          modal(
+            "Ação não concluída",
+            "<p>" +
+              esc(error.message) +
+              "</p>" +
+              btn("reload", "Recarregar dados", "soft"),
+          );
+      } finally {
+        document.body.inert = false;
+      }
     }
     function navigate(page) {
       dialog.close();
@@ -697,7 +727,7 @@
         for (const group of new Set(list.map((x) => products[x.id][1]))) {
           html +=
             "<h3>" +
-            group +
+            esc(group) +
             "</h3>" +
             panel(
               list
@@ -747,7 +777,7 @@
         html =
           '<div class="split"><h1>Nova compra</h1>' +
           btn("receipt", "Voltar", "link") +
-          "</div><small>Rascunho nesta sessão</small>" +
+          "</div><small>Rascunho salvo neste navegador</small>" +
           '<label>Estabelecimento<select id="store">' +
           stores
             .map(
@@ -792,7 +822,13 @@
                   ) +
                   btn(
                     "editBuy:" + i,
-                    money(x.fiscal ?? Math.round(x.q * x.p)) + icon("edit"),
+                    money(
+                      x.fiscal ??
+                        migracaoV2.centavos(
+                          String(x.q),
+                          (x.p / 100).toFixed(2),
+                        ),
+                    ) + icon("edit"),
                     "link",
                   ) +
                   "</div>",
@@ -800,6 +836,9 @@
               .join("") ||
               '<p class="pad">Adicione um produto ou cole os itens do cupom.</p>',
           ) +
+          (draft.items.some((x) => x.code)
+            ? "<small>Toque em um item do cupom para vinculá-lo ao catálogo.</small>"
+            : "") +
           section(
             "Total selecionado",
             "<h2>" + money(total(draft.items)) + "</h2>",
@@ -809,8 +848,7 @@
           btn("discard", "Descartar rascunho", "link");
       }
       $("main").innerHTML =
-        html +
-        "<footer>Protótipo · Dados fictícios · Recarregue para reiniciar</footer>";
+        html + "<footer>Demonstração v2 · Dados locais de teste</footer>";
     }
     const submit = (text) => '<button class="primary">' + text + "</button>";
     const field = (label, name, value = "", attrs = "") =>
@@ -839,7 +877,7 @@
               ? row(
                   mode + ":" + i,
                   name,
-                  group + " · " + u,
+                  esc(group) + " · " + u,
                   last ? money(last.p) : icon("right"),
                 )
               : "";
@@ -880,14 +918,39 @@
               )
             : "") +
           (last
-            ? "<p>Último preço · " + money(last.p) + " / " + unit + "</p>"
+            ? "<p>Último preço · " + money(last.p) + " / " + esc(unit) + "</p>"
+            : "") +
+          (buy && old?.code
+            ? "<p>" +
+              esc(old.description) +
+              " · Cód. " +
+              esc(old.code) +
+              '</p><label>Vincular ao produto<select name="target">' +
+              products
+                .map(([nome, , u, temp], j) => {
+                  if ((temp && j !== id) || u !== unit) return "";
+                  return (
+                    '<option value="' +
+                    j +
+                    '" ' +
+                    (id === j ? "selected" : "") +
+                    ">" +
+                    esc(nome) +
+                    (temp ? " (novo)" : "") +
+                    "</option>"
+                  );
+                })
+                .join("") +
+              '</select></label><label class="row"><input type="checkbox" name="remember" ' +
+              (old.remember ? "checked" : "") +
+              ">Lembrar nesta loja</label>"
             : "") +
           submit(old ? "Salvar alterações" : "Adicionar") +
           (buy && !old
             ? '<button class="soft" value="next">Adicionar e continuar</button>'
             : "") +
           (index >= 0 ? btn("remove:" + index, "Remover item", "link") : ""),
-        (f, next) => {
+        async (f, next) => {
           const q = num(f.q),
             p = Math.round(num(f.p || "0") * 100);
           if (
@@ -900,13 +963,23 @@
           const item = buy
             ? { ...line(id, q, p), selected: old?.selected ?? true }
             : { id, q, done: old?.done ?? false };
+          if (buy && old?.code)
+            Object.assign(item, {
+              id: Number(f.target),
+              code: old.code,
+              description: old.description,
+              remember: !!f.remember,
+            });
           if (buy && old?.fiscal != null && old.q === q && old.p === p)
             item.fiscal = old.fiscal;
-          if (old) items[index] = item;
-          else items.push(item);
+          if (buy) {
+            if (old) items[index] = item;
+            else items.push(item);
+            await demo.salvar();
+          } else await demo.atualizarLista(item, old?.key);
           dialog.close();
           render();
-          if (next === "next") action("pickBuy");
+          if (next === "next") return action("pickBuy");
         },
       );
     }
@@ -931,6 +1004,8 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         if (
           !m ||
           !num(m[3]) ||
+          !Number.isSafeInteger(Math.round(num(m[5]) * 100)) ||
+          !/^(kg|g|ml|l|un|pt|pc)$/i.test(m[4]) ||
           !Number.isSafeInteger(Math.round(num(m[6]) * 100))
         )
           throw Error(
@@ -938,6 +1013,7 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           );
         remaining = remaining.slice(m[0].length).trim();
         parsed.push({
+          code: m[2],
           name: m[1].trim(),
           unit: m[4].toLowerCase(),
           q: num(m[3]),
@@ -947,11 +1023,13 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
       }
       return parsed;
     }
-    function start() {
+    async function start() {
+      const novo = !draft;
       draft ??= { date: "2026-06-24", store: 0, items: [] };
+      if (novo) await demo.salvar();
       navigate("draft");
     }
-    function action(value) {
+    async function action(value) {
       const [a, s] = value.split(":"),
         i = Number(s);
       if (a in pages) return navigate(a);
@@ -960,7 +1038,7 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           dialog.close();
           break;
         case "new":
-          start();
+          await start();
           break;
         case "month":
           modal(
@@ -991,10 +1069,22 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
                   )
                   .join(""),
               ) +
-              section("Total", money(total(c.items))),
+              section("Total", money(total(c.items))) +
+              btn("delete:" + i, "Excluir compra", "danger"),
           );
           break;
         }
+        case "delete":
+          modal(
+            "Excluir esta compra?",
+            "<p>Os itens desta compra também serão removidos.</p>" +
+              submit("Confirmar exclusão"),
+            async () => {
+              await demo.excluir(purchases[i].key);
+              navigate("receipt");
+            },
+          );
+          break;
         case "history": {
           const rows = history(i);
           modal(
@@ -1047,7 +1137,10 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           edit(true, draft.items[i].id, i);
           break;
         case "remove":
-          (screen === "draft" ? draft.items : list).splice(i, 1);
+          if (screen === "draft") {
+            draft.items.splice(i, 1);
+            await demo.salvar();
+          } else await demo.remover(list[i].key);
           dialog.close();
           render();
           break;
@@ -1062,38 +1155,31 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
                 .join("") +
               '</select></label><label>Unidade<select name="unit"><option>un</option><option>kg</option><option>L</option><option>g</option><option>ml</option></select></label>' +
               submit("Salvar produto"),
-            (f) => {
+            async (f) => {
               if (!f.name.trim()) throw Error("Informe um nome.");
-              products.push([
+              const index = await demo.produto(
                 [f.name.trim(), f.variation.trim(), f.brand.trim()]
                   .filter(Boolean)
                   .join(" · "),
                 f.group,
                 f.unit,
-              ]);
+              );
               render();
-              action(s + ":" + (products.length - 1));
+              return action(s + ":" + index);
             },
           );
           break;
         case "paste":
-          if (!draft) start();
+          if (!draft) await start();
           modal(
             "Colar itens da NFC-e",
             "<p>Use dados fictícios. Revise os itens e desmarque o que quiser ignorar na compra.</p>" +
               btn("sample", "Usar exemplo", "soft") +
               '<textarea name="text" required rows="7" aria-label="Itens do cupom" placeholder="Cole aqui o texto dos itens"></textarea>' +
               submit("Revisar itens"),
-            (f) => {
+            async (f) => {
               const parsed = parse(f.text);
-              for (const x of parsed) {
-                let id = products.findIndex(
-                  ([n, , u]) => norm(n) === norm(x.name) && norm(u) === x.unit,
-                );
-                if (id < 0)
-                  id = products.push([x.name, "Importados", x.unit, true]) - 1;
-                draft.items.push({ ...line(id, x.q, x.p), fiscal: x.fiscal });
-              }
+              await demo.importar(parsed);
               navigate("draft");
             },
           );
@@ -1108,11 +1194,9 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
               "Compra incompleta",
               "<p>Informe a data e selecione pelo menos um item.</p>",
             );
-          for (const x of items) products[x.id][3] = false;
-          purchases.unshift({ ...draft, items });
-          purchases.sort((a, b) => b.date.localeCompare(a.date));
-          month = draft.date.slice(0, 7);
-          draft = null;
+          const finalMonth = draft.date.slice(0, 7);
+          await demo.finalizar();
+          month = finalMonth;
           navigate("home");
           break;
         }
@@ -1121,8 +1205,8 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
             "Descartar rascunho?",
             "<p>Os itens em andamento serão removidos.</p>" +
               submit("Descartar"),
-            () => {
-              draft = null;
+            async () => {
+              await demo.descartar();
               navigate("receipt");
             },
           );
@@ -1130,18 +1214,18 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         case "settings":
           modal(
             "Configurações",
-            "<p>Dados fictícios nesta aba. Nada é enviado ou gravado no banco do aplicativo.</p>" +
+            "<p>Banco de demonstração separado. Use dados fictícios.</p>" +
               panel(
                 row(
                   "backup",
                   "Backup e restauração",
-                  "Prévia do fluxo",
+                  "Exportar ou recuperar a demonstração",
                   icon("right"),
                 ) +
                   row(
                     "migration",
                     "Migração para v2",
-                    "Simulação",
+                    "Conferir JSON sem gravar",
                     icon("right"),
                   ),
               ) +
@@ -1151,24 +1235,84 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         case "backup":
           modal(
             "Backup e restauração",
-            "<p>Na versão integrada, será possível exportar o JSON e conferir os registros antes de restaurar. Esta demonstração não lê backups.</p>" +
-              btn("settings", "Voltar", "soft"),
+            btn("export", "Exportar JSON da demonstração", "soft") +
+              '<label>Restaurar arquivo da demonstração<input type="file" accept=".json" name="arquivo" required></label>' +
+              submit("Conferir arquivo"),
+            async (f) => {
+              const b = JSON.parse(await f.arquivo.text());
+              if (b.demonstracao !== "ensaio-v2-interface")
+                throw Error("Use um backup desta demonstração.");
+              const { dados } = migracaoV2.preparar(b);
+              modal(
+                "Substituir a demonstração?",
+                "<p>O arquivo contém " +
+                  dados.compras.length +
+                  " compras e " +
+                  dados.produtos.length +
+                  " produtos. Os dados atuais da demonstração serão substituídos.</p>" +
+                  submit("Restaurar"),
+                () => demo.substituir(b),
+              );
+            },
           );
+          break;
+        case "export":
+          await demo.exportar();
           break;
         case "migration":
           modal(
             "Prévia da migração",
-            "<p>Exemplo fictício · 4 compras detalhadas e 1 sem itens para revisar. Nenhuma migração será executada.</p>" +
-              btn("settings", "Voltar", "soft"),
+            '<p>Confira um JSON v1 ou v2 localmente. Nenhum dado será gravado.</p><input type="file" name="arquivo" accept=".json" required aria-label="Arquivo JSON">' +
+              submit("Analisar"),
+            async (f) => {
+              const { dados: d, relatorio: r } = migracaoV2.preparar(
+                JSON.parse(await f.arquivo.text()),
+              );
+              modal(
+                "Resultado da análise",
+                "<p>" +
+                  d.compras.length +
+                  " compras · " +
+                  d.itensCompra.length +
+                  " itens · " +
+                  d.pendenciasMigracao.length +
+                  " pendências</p>" +
+                  (r
+                    ? panel(
+                        Object.entries(r.meses)
+                          .map(
+                            ([m, v]) =>
+                              '<div class="row">' +
+                              esc(m) +
+                              " · " +
+                              money(v.anterior) +
+                              " → " +
+                              money(v.calculado) +
+                              "</div>",
+                          )
+                          .join(""),
+                      )
+                    : "<p>Arquivo v2 validado.</p>") +
+                  btn("settings", "Voltar", "soft"),
+              );
+            },
           );
           break;
         case "reset":
+          modal(
+            "Reiniciar demonstração?",
+            "<p>Todos os dados de teste serão substituídos pelos exemplos iniciais.</p>" +
+              submit("Reiniciar"),
+            () => demo.substituir(),
+          );
+          break;
+        case "reload":
           location.reload();
       }
     }
     document.onclick = (e) => {
       const b = e.target.closest("[data-a]");
-      if (b) action(b.dataset.a);
+      if (b) executar(() => action(b.dataset.a));
     };
     document.oninput = ({ target: t }) => {
       if (t.dataset.search)
@@ -1181,31 +1325,55 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           .forEach(
             (x) => (x.hidden = t.value !== "" && x.dataset.local !== t.value),
           );
-      if (t.id === "date") draft.date = t.value;
+      if (t.id === "date") {
+        if (!t.value) {
+          t.value = draft.date;
+          return;
+        }
+        draft.date = t.value;
+        executar(() => demo.salvar());
+      }
       if (t.id === "store") {
         if (t.value === "add") {
           t.value = draft.store;
           modal(
             "Novo estabelecimento",
             field("Nome e unidade", "name") + submit("Salvar loja"),
-            (f) => {
+            async (f) => {
               if (!f.name.trim()) throw Error("Informe a loja.");
-              draft.store = stores.push(f.name.trim()) - 1;
+              draft.items.forEach((x) => (x.remember = false));
+              await demo.loja(f.name.trim());
               dialog.close();
               render();
             },
           );
-        } else draft.store = Number(t.value);
+        } else {
+          draft.items.forEach((x) => (x.remember = false));
+          draft.store = Number(t.value);
+          executar(() => demo.salvar());
+        }
       }
       if (t.dataset.check !== undefined) {
-        list[t.dataset.check].done = t.checked;
-        render();
+        executar(async () => {
+          await demo.marcar(list[t.dataset.check].key, t.checked);
+          render();
+        });
       }
       if (t.dataset.buy !== undefined) {
         draft.items[t.dataset.buy].selected = t.checked;
-        render();
+        executar(async () => {
+          await demo.salvar();
+          render();
+        });
       }
     };
-    render();
+    executar(async () => {
+      if (!window.indexedDB)
+        throw Error(
+          "Este navegador não disponibilizou o IndexedDB. Abra o arquivo fora do visualizador de anexos.",
+        );
+      await demo.iniciar();
+      render();
+    });
   </script>
 </html>
