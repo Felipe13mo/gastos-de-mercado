@@ -6,11 +6,11 @@ A tarefa 001 estabelece a documentação. As fases seguintes são propostas para
 | --- | --- | --- |
 | 1 | Automatizar A1 e proteger a restauração. Remover o log A6. | Entrada inválida, cancelamento e aborto deixam as seis coleções intactas e o console sem conteúdo privado. |
 | 2 | Corrigir A2–A5 no modelo vigente. Centralizar transações em database.js e coordenar operações pelos repositórios. | Exclusões vinculadas são bloqueadas. Falhas não deixam gravações parciais. O histórico exportado volta a ser importável em uma base limpa. |
-| 3 | Revisar cadastros com o usuário. Mapear criação de base dentro do produto, marca, embalagem, unidade, estabelecimento, inclusão de itens e passagem da lista para a compra. | Registrar frequência, dificuldades, duplicidades e correções em exemplos fictícios. Validar quais campos são obrigatórios e quais alterações devem preservar a descrição e o preço originais. |
+| 3 | Revisar cadastros com o usuário. Mapear criação de base dentro do produto, marca, embalagem, unidade, estabelecimento, inclusão de itens e independência entre lista e compra. | Registrar frequência, dificuldades, duplicidades e correções em exemplos fictícios. Validar quais campos são obrigatórios e quais alterações devem preservar a descrição e o preço originais. |
 | 4 | Só então propor o modelo, comparar alternativas e planejar migrações, incluindo A8. | Documentar relações, regras de exclusão, precisão, compatibilidade e resultados dos ensaios abaixo antes de alterar a base. |
 | 5 | Revisar UI/UX pelos fluxos mais usados, testar em celular e reavaliar a tela de preços. Tratar A7. | Comparar passos e erros nas tarefas observadas. Validar teclado, foco dos modais, histórico, atualização do cache e uso offline em subpasta. |
 
-As tarefas 002 e 003 implementaram as proteções de escrita das etapas 1 e 2. O próximo passo é revisar os cadastros com o usuário antes de decidir mudanças estruturais. A recuperação de dados legados inconsistentes exige avaliação separada.
+As tarefas 002 e 003 implementaram as proteções de escrita das etapas 1 e 2. A Tarefa 004 registrou os [fluxos e requisitos](REQUISITOS.md) da etapa 3. A próxima etapa é propor o modelo e a migração, considerando as pendências documentadas. A recuperação de dados legados inconsistentes exige avaliação separada.
 
 ## Migração segura
 
