@@ -29,3 +29,5 @@ A Tarefa 002 iniciou a suíte com Playwright para Python em tests/restauracao.py
 - **Integração** — reproduzir A1, forçar aborto após escrita e durante exclusão e limpeza, comparar registros ordenados por ID antes e depois. Testar instalação limpa, upgrade interrompido, nova tentativa e duas abas. Comparar exportação e reimportação desconsiderando somente metadados variáveis.
 - **Ponta a ponta** — criar base pelo modal de produto e conferir seleção sem perder campos. Cadastrar compra, editar, consultar histórico e marcar a lista. Esperar controle do Service Worker, cortar a rede, recarregar, registrar outra compra e reabrir. Verificar atualização com cache externo preservado.
 - **Automação proposta** — em cada PR para develop executar unidades e Chromium. Antes de migrar, repetir a matriz de versões em Firefox e WebKit. Registrar falhas com exemplos fictícios. Exigir regressões verdes para os fluxos alterados e nenhum desvio de histórico.
+
+A Tarefa 005 apresenta a [proposta de modelo e migração v2](MODELO_V2.md). A implementação depende da revisão das decisões pendentes e dos ensaios com dados fictícios.
