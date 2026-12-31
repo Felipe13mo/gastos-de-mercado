@@ -446,6 +446,7 @@
   <script src="../js/services/servicosV2.js"></script>
   <script src="catalogo.js"></script>
   <script src="persistencia.js"></script>
+  <script src="gastos.js"></script>
   <script>
     "use strict";
     const $ = (s) => document.querySelector(s);
@@ -859,6 +860,7 @@
           add +
           btn("paste", icon("receipt") + "Colar cupom", "soft") +
           "</div>" +
+          btn("gastos", "Analisar gastos do mês " + icon("right"), "link") +
           section(
             "Minha lista",
             btn("list", "Abrir lista " + icon("right"), "link"),
@@ -1306,6 +1308,12 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         case "new":
           await start();
           break;
+        case "periodo":
+          month = s;
+          render();
+          return painelGastos(month);
+        case "gastos":
+          return painelGastos(month);
         case "month":
           modal(
             "Mês de referência",

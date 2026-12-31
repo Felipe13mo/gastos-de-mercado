@@ -44,4 +44,6 @@ A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma d
 
 Na lista, **Só pendentes** oculta os itens marcados. Toque no nome para conferir a origem da estimativa. **Comparar lojas** usa a última compra compatível em cada estabelecimento para a quantidade planejada. Os totais incluem apenas itens pendentes com referência em ambas as lojas. Confira marca, embalagem e data, especialmente para pedidos genéricos. Os preços refletem compras anteriores e podem ter mudado.
 
+Em **Início → Analisar gastos do mês**, consulte os últimos seis meses e a diferença para o mês anterior. Os valores somam os itens das compras finalizadas. O agrupamento usa a categoria principal atual de cada produto, inclusive após reclassificação. Meses sem registros aparecem como “Sem compras”. A comparação usa os registros disponíveis, mesmo quando o mês ainda está em andamento.
+
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.
