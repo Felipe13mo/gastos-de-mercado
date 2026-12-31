@@ -275,6 +275,57 @@ def testar(pagina):
     pagina.locator('[data-a^="history:"]').first.click()
     detalhe = pagina.inner_text("#precosDetalhes")
     assert "1,00/un" in detalhe and "0,75/un" in detalhe, detalhe
+    if largura == 390:
+        import json
+        legado = {"aplicativo":"Gastos de Mercado","versao":1,"dados":{
+            "produtosBase":[{"id":1,"nome":"Iogurte","categoria":"Outros"}],
+            "produtos":[{"id":2,"produtoBaseId":1,"unidadePreco":"Unidade","complemento":"Coco 500g"},
+                        {"id":3,"produtoBaseId":1,"unidadePreco":"Unidade","complemento":"Coco 1kg"}],
+            "estabelecimentos":[{"id":4,"nome":"Loja Exemplo","cidade":"Cidade","unidade":"Centro"}],
+            "compras":[{"id":5,"data":"2026-02-01","estabelecimentoId":4,"valorTotal":8},
+                       {"id":6,"data":"2026-02-02","estabelecimentoId":4,"valorTotal":2}],
+            "itensCompra":[{"id":7,"compraId":5,"produtoId":2,"quantidade":2,"valorUnitario":3}],
+            "listaCompras":[{"id":8,"produtoBaseId":1,"quantidade":1,"unidade":"Unidade","comprado":False}]}}
+        clicar("close")
+        clicar("settings")
+        clicar("migration")
+        pagina.set_input_files("input[type=file]", {"name":"teste.json","mimeType":"application/json","buffer":json.dumps(legado).encode()})
+        enviar()
+        pagina.wait_for_selector("text=Resultado da análise")
+        assert "2 sugestões" in pagina.inner_text("dialog")
+        enviar()
+        pagina.wait_for_selector("text=Criar cópia de revisão?")
+        enviar()
+        pagina.wait_for_selector("text=Cópia local de revisão")
+        assert "6,00" in pagina.inner_text(".hero")
+        clicar("catalog")
+        clicar("review")
+        clicar("reviewCategories")
+        pagina.check("[name=b1]")
+        enviar()
+        pagina.wait_for_selector('[data-a="review:1"]')
+        clicar("review:1")
+        pagina.check("[name=p2]")
+        enviar()
+        pagina.wait_for_selector("text=1 sugestão")
+        pagina.reload()
+        pagina.wait_for_selector("text=Cópia local de revisão")
+        assert pagina.evaluate("""() => {
+            const d=demo.catalogo;
+            return d.categorias.find(c=>c.id===d.produtosBase[0].categoriaId).nome==="Laticínios" && d.produtos[0].conteudo.quantidade==='500' && !d.produtos[1].conteudo &&
+              d.variacoes[0].nome==='Coco' && d.itensCompra[0].totalCentavos===600 &&
+              d.itensCompra[0].apresentacao.complemento==='Coco 500g' &&
+              d.listaCompras[0].produtoBaseId===1 && d.pendenciasMigracao.length===1;
+        }""")
+        clicar("tag")
+        clicar("history:0")
+        assert "Loja Exemplo · Centro · Cidade" in pagina.inner_text("dialog")
+        assert "6,00/kg" in pagina.inner_text("dialog")
+        clicar("close")
+        clicar("settings")
+        clicar("openCopy")
+        pagina.wait_for_selector("text=Dados locais de teste")
+        assert pagina.evaluate("demo.catalogo.produtos.length > 2")
     assert not erros, erros
 
 

@@ -1,6 +1,35 @@
 // Adaptador da demonstração. Nunca abrir o banco do aplicativo instalado.
 const demo = (() => {
-  const nome = "ensaio-v2-interface";
+  const copia = "ensaio-v2-revisao";
+  const privado = location.hash === "#revisao";
+  const nome = privado ? copia : "ensaio-v2-interface";
+  function alternar(abrir) {
+    location.hash = abrir ? "revisao" : "";
+    location.reload();
+  }
+  async function abrirCopia(d) {
+    const destino = await bancoV2.abrir(copia);
+    try {
+      if (d) {
+        if (!d.estabelecimentos.length)
+          throw Error("Cadastre uma loja antes de importar.");
+        if (!d.categorias.some((c) => !c.paiId && c.nome === "Importados"))
+          d.categorias.push({
+            id: d.categorias.reduce((n, c) => Math.max(n, c.id), 0) + 1,
+            nome: "Importados",
+          });
+        await bancoV2.restaurar(destino, {
+          aplicativo: "Gastos de Mercado",
+          versao: 2,
+          dados: d,
+        });
+      } else if (!(await bancoV2.lerDados(destino)).estabelecimentos.length)
+        throw Error("Nenhuma cópia encontrada. Analise um backup v1 primeiro.");
+    } finally {
+      destino.close();
+    }
+    alternar(true);
+  }
   const siglas = { un: "UN", kg: "KG", g: "G", l: "L", ml: "ML" };
   const unidade = (u) => siglas[u.toLowerCase()] || "UN";
   const rotulo = (u) => (u === "L" ? u : u.toLowerCase());
@@ -68,6 +97,9 @@ const demo = (() => {
     return { aplicativo: "Gastos de Mercado", versao: 2, dados };
   };
 
+  function rotuloLoja(x) {
+    return [x.nome, x.unidade, x.cidade].filter(Boolean).join(" · ");
+  }
   function carregar(d) {
     dadosCatalogo = d;
     const grupos = new Map(
@@ -77,7 +109,11 @@ const demo = (() => {
     locais = d.estabelecimentos.map((x) => x.id);
     ids = d.produtos.map((x) => x.id);
     bases = d.produtos.map((x) => x.produtoBaseId);
-    stores.splice(0, stores.length, ...d.estabelecimentos.map((x) => x.nome));
+    stores.splice(
+      0,
+      stores.length,
+      ...d.estabelecimentos.map((x) => (privado ? rotuloLoja(x) : x.nome)),
+    );
     products.splice(
       0,
       products.length,
@@ -168,7 +204,10 @@ const demo = (() => {
     });
     servicos = servicosV2(db);
     const d = await bancoV2.lerDados(db);
-    if (!d.estabelecimentos.length) await bancoV2.restaurar(db, exemplo);
+    if (!d.estabelecimentos.length) {
+      if (privado) return alternar(false);
+      await bancoV2.restaurar(db, exemplo);
+    }
     await recarregar();
     month = purchases[0]?.date.slice(0, 7) ?? month;
   }
@@ -290,13 +329,14 @@ const demo = (() => {
     }
     await recarregar();
   }
-  async function loja(nome) {
+  async function loja(nome, cidade, unidade) {
     const nova = await servicos.estabelecimentos.criar({
       nome,
-      cidade: "Cidade Exemplo",
+      cidade: privado ? cidade : "Cidade Exemplo",
+      ...(unidade ? { unidade } : {}),
     });
     locais.push(nova.id);
-    stores.push(nome);
+    stores.push(privado ? rotuloLoja(nova) : nome);
     draft.store = locais.length - 1;
     await salvar();
   }
@@ -320,7 +360,9 @@ const demo = (() => {
     link.href = URL.createObjectURL(
       new Blob([JSON.stringify(arquivo)], { type: "application/json" }),
     );
-    link.download = "gastos-de-mercado-backup-demo.json";
+    link.download = privado
+      ? "gastos-de-mercado-backup-revisao.json"
+      : "gastos-de-mercado-backup-demo.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
@@ -354,6 +396,21 @@ const demo = (() => {
     navigate("home");
   }
   return {
+    nome,
+    rotuloLoja,
+    privado,
+    abrirCopia,
+    alternar,
+    async revisarCategorias(linhas) {
+      if (!privado) throw Error("Abra a cópia de revisão.");
+      await bancoV2.alterar(db, (d) => revisaoV2.aplicarCategorias(d, linhas));
+      await recarregar();
+    },
+    async revisar(base, linhas) {
+      if (!privado) throw Error("Abra a cópia de revisão.");
+      await bancoV2.alterar(db, (d) => revisaoV2.aplicar(d, base, linhas));
+      await recarregar();
+    },
     iniciar,
     salvar,
     importar,

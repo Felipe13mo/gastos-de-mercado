@@ -36,7 +36,7 @@ Acesse [prototipo/index.html](prototipo/index.html) pelo servidor local em `/pro
 
 Experimente **Colar cupom → Usar exemplo → Revisar itens**. Desmarque uma linha, toque no preço da outra e finalize. Confira o resumo de junho de 2026. Abra a lista, marque um item e toque no nome para consultar o histórico. Para testar o cadastro, abra **Nova compra → Produto → Cadastrar produto**.
 
-A página utiliza o banco IndexedDB isolado `ensaio-v2-interface`. As alterações persistem entre recargas na mesma origem. Use somente dados fictícios. O menu de configurações exporta e restaura backups da própria demonstração, reinicia os exemplos mediante confirmação e analisa backups v1 ou v2 sem gravá-los. A página não registra Service Worker nem migra o banco do aplicativo.
+A página utiliza o banco IndexedDB isolado `ensaio-v2-interface`. As alterações persistem entre recargas na mesma origem. Use dados fictícios nos testes. O menu de configurações exporta e restaura backups do banco aberto e analisa backups v1 ou v2 sem gravá-los. A página não registra Service Worker nem migra o banco do aplicativo.
 
 O catálogo permite cadastrar ou reutilizar uma base, categoria, subcategoria e variação no formulário de produto. Para registrar outro tamanho, copie o produto como nova embalagem. A lista aceita uma base ampla, uma variação ou um produto específico. A edição mantém os nomes registrados nas compras anteriores. Os nomes antigos continuam inteiros até a revisão manual.
 
@@ -49,3 +49,10 @@ Em **Início → Analisar gastos do mês**, consulte os últimos seis meses e a 
 Em **Preços**, selecione um produto para consultar a evolução dos preços e filtrar por loja. A comparação proporcional usa a última compra por produto e loja, com a mesma base, variação e medida compatível. O cálculo considera o conteúdo registrado na compra. Kits e embalagens sem conteúdo informado ficam fora dessa comparação.
 
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.
+
+### Revisão local de um backup v1
+
+1. Guarde o original. Em **Configurações → Migração para v2**, escolha o JSON. Confira os totais mensais, divergências e compras sem itens. Estas permanecem em pendências no JSON v2 e ficam fora dos gastos.
+2. **Preparar cópia local → Confirmar importação** substitui a cópia anterior em `ensaio-v2-revisao`. Os exemplos e a produção usam outros bancos. Use um perfil de navegador pessoal fora do modo anônimo e mantenha uma exportação antes de substituir a cópia ou limpar o armazenamento.
+3. Em **Catálogo → Revisar cadastros antigos**, confira uma base por vez. O reconhecimento de medidas no fim do complemento e de algumas variações é heurístico. Confira especialmente kits e múltiplos. As sugestões começam desmarcadas. Uma confirmação aplica o grupo em uma transação e completa a medida nas apresentações antigas com o mesmo complemento. Preserva o texto histórico, IDs, valores e quantidades. Para desfazer, restaure uma exportação anterior ou reimporte o original, perdendo as edições posteriores.
+4. Use **Revisar categorias** para escolher mudanças por tipo de produto. Cada seleção altera a categoria da base inteira, inclusive nos relatórios anteriores. Edite manualmente as exceções pelo catálogo. Exporte o JSON v2 da revisão em **Configurações → Backup e restauração**. Para voltar à cópia na mesma origem, use **Reabrir cópia local**. A cópia fica no navegador sem criptografia adicional. Não compartilhe o JSON nem o envie ao repositório.

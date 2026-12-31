@@ -448,6 +448,7 @@
   <script src="persistencia.js"></script>
   <script src="gastos.js"></script>
   <script src="precos.js"></script>
+  <script src="revisao.js"></script>
   <script>
     "use strict";
     const $ = (s) => document.querySelector(s);
@@ -1038,7 +1039,10 @@
           btn("discard", "Descartar rascunho", "link");
       }
       $("main").innerHTML =
-        html + "<footer>Demonstração v2 · Dados locais de teste</footer>";
+        html +
+        (demo.privado
+          ? "<footer>Cópia local de revisão · v2</footer>"
+          : "<footer>Demonstração v2 · Dados locais de teste</footer>");
     }
     const submit = (text) => '<button class="primary">' + text + "</button>";
     const field = (label, name, value = "", attrs = "") =>
@@ -1294,7 +1298,13 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
     }
     async function start() {
       const novo = !draft;
-      draft ??= { date: "2026-06-24", store: 0, items: [] };
+      draft ??= {
+        date: demo.privado
+          ? new Date().toLocaleDateString("sv-SE")
+          : "2026-06-24",
+        store: 0,
+        items: [],
+      };
       if (novo) await demo.salvar();
       navigate("draft");
     }
@@ -1406,7 +1416,7 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           if (!draft) await start();
           modal(
             "Colar itens da NFC-e",
-            "<p>Use dados fictícios. Revise os itens e desmarque o que quiser ignorar na compra.</p>" +
+            "<p>Revise os itens e desmarque o que quiser ignorar na compra.</p>" +
               btn("sample", "Usar exemplo", "soft") +
               '<textarea name="text" required rows="7" aria-label="Itens do cupom" placeholder="Cole aqui o texto dos itens"></textarea>' +
               submit("Revisar itens"),
@@ -1456,45 +1466,69 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
             },
           );
           break;
+        case "reviewCategories":
+          return revisaoV2.revisarCategorias();
+        case "review":
+          return revisaoV2.abrir(i);
+        case "selectReview": {
+          const caixas = [...dialog.querySelectorAll("input[type=checkbox]")];
+          const marcar = caixas.some((x) => !x.checked);
+          caixas.forEach((x) => (x.checked = marcar));
+          break;
+        }
+        case "openCopy":
+          return demo.privado ? demo.alternar(false) : demo.abrirCopia();
         case "settings":
           modal(
             "Configurações",
-            "<p>Banco de demonstração separado. Use dados fictícios.</p>" +
+            (demo.privado
+              ? "<p>Cópia de revisão neste navegador. Exporte antes de substituir.</p>" +
+                btn("review", "Revisar cadastros antigos", "primary")
+              : "<p>Demonstração com exemplos. Importe uma cópia separada em Migração para v2.</p>") +
+              btn(
+                "openCopy",
+                demo.privado ? "Voltar aos exemplos" : "Reabrir cópia local",
+                "soft",
+              ) +
               panel(
                 row(
                   "backup",
                   "Backup e restauração",
-                  "Exportar ou recuperar a demonstração",
+                  "Exportar ou recuperar o banco aberto",
                   icon("right"),
                 ) +
                   row(
                     "migration",
                     "Migração para v2",
-                    "Conferir JSON sem gravar",
+                    "Analisar JSON e criar cópia local",
                     icon("right"),
                   ),
               ) +
-              btn("reset", "Reiniciar demonstração", "link"),
+              (demo.privado
+                ? ""
+                : btn("reset", "Reiniciar demonstração", "link")),
           );
           break;
         case "backup":
           modal(
             "Backup e restauração",
-            btn("export", "Exportar JSON da demonstração", "soft") +
-              '<label>Restaurar arquivo da demonstração<input type="file" accept=".json" name="arquivo" required></label>' +
+            btn("export", "Exportar JSON local", "soft") +
+              '<label>Restaurar arquivo deste banco<input type="file" accept=".json" name="arquivo" required></label>' +
               submit("Conferir arquivo"),
             async (f) => {
               const b = JSON.parse(await f.arquivo.text());
-              if (b.demonstracao !== "ensaio-v2-interface")
-                throw Error("Use um backup desta demonstração.");
+              if (b.demonstracao !== demo.nome)
+                throw Error("Use um backup deste banco.");
               const { dados } = migracaoV2.preparar(b);
               modal(
-                "Substituir a demonstração?",
+                demo.privado
+                  ? "Substituir a cópia de revisão?"
+                  : "Substituir a demonstração?",
                 "<p>O arquivo contém " +
                   dados.compras.length +
                   " compras e " +
                   dados.produtos.length +
-                  " produtos. Os dados atuais da demonstração serão substituídos.</p>" +
+                  " produtos. Os dados atuais deste banco serão substituídos.</p>" +
                   submit("Restaurar"),
                 () => demo.substituir(b),
               );
@@ -1538,7 +1572,55 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
                           .join(""),
                       )
                     : "<p>Arquivo v2 validado.</p>") +
+                  (r
+                    ? "<h3>Conferir diferenças</h3>" +
+                      (r.compras
+                        .filter((x) => x.calculado !== x.anterior)
+                        .map((x) => {
+                          const c =
+                            d.compras.find((c) => c.id === x.id) ||
+                            d.pendenciasMigracao.find((p) => p.id === x.id)
+                              .registroV1;
+                          return (
+                            "<p>" +
+                            day(c.data) +
+                            " · " +
+                            esc(
+                              demo.rotuloLoja(
+                                d.estabelecimentos.find(
+                                  (e) => e.id === c.estabelecimentoId,
+                                ),
+                              ),
+                            ) +
+                            " · " +
+                            money(x.anterior) +
+                            " → " +
+                            (x.calculado === null
+                              ? "Sem itens, preservada como pendência"
+                              : money(x.calculado)) +
+                            "</p>"
+                          );
+                        })
+                        .join("") || "<p>Sem diferenças.</p>") +
+                      "<p>" +
+                      d.produtos.length +
+                      " produtos · " +
+                      revisaoV2
+                        .grupos(d)
+                        .reduce((n, g) => n + g.linhas.length, 0) +
+                      " sugestões para revisar após importar. Os totais usam os itens. Guarde o JSON original.</p>" +
+                      submit("Preparar cópia local")
+                    : "") +
                   btn("settings", "Voltar", "soft"),
+                r
+                  ? () =>
+                      modal(
+                        "Criar cópia de revisão?",
+                        "<p>Isso substitui qualquer cópia de revisão anterior neste navegador. Exporte-a antes de continuar. Os exemplos, o arquivo original e o aplicativo instalado ficam intactos.</p>" +
+                          submit("Confirmar importação"),
+                        () => demo.abrirCopia(d),
+                      )
+                  : undefined,
               );
             },
           );
@@ -1579,11 +1661,19 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
           t.value = draft.store;
           modal(
             "Novo estabelecimento",
-            field("Nome e unidade", "name") + submit("Salvar loja"),
+            (demo.privado
+              ? field("Nome", "name") +
+                field("Cidade", "cidade") +
+                '<label>Unidade (opcional)<input name="unidade"></label>'
+              : field("Nome e unidade", "name")) + submit("Salvar loja"),
             async (f) => {
               if (!f.name.trim()) throw Error("Informe a loja.");
               draft.items.forEach((x) => (x.remember = false));
-              await demo.loja(f.name.trim());
+              await demo.loja(
+                f.name.trim(),
+                f.cidade?.trim(),
+                f.unidade?.trim(),
+              );
               dialog.close();
               render();
             },
