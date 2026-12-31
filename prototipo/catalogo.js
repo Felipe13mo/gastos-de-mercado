@@ -375,7 +375,11 @@ const catalogoUI = (() => {
     );
   }
   function historicoLista(i) {
-    const { alvo } = list[i];
+    const { alvo, key } = list[i];
+    const item = demo.plano.grupos
+      .flatMap((g) => g.itens)
+      .find((x) => x.id === key);
+    const referencia = item?.referencia;
     const d = demo.catalogo;
     const linhas = [];
     for (const [j, c] of purchases.entries()) {
@@ -399,7 +403,20 @@ const catalogoUI = (() => {
     }
     modal(
       alvoLista(alvo).titulo,
-      panel(linhas.join("") || '<p class="pad">Sem histórico de compras.</p>'),
+      (referencia
+        ? '<div class="panel pad"><b>Estimativa · ' +
+          money(item.estimativaCentavos) +
+          "</b><small>" +
+          esc(apresentacao(referencia.apresentacao)) +
+          " · " +
+          esc(referencia.estabelecimento.nome) +
+          " · " +
+          day(referencia.data) +
+          "</small></div>"
+        : "") +
+        panel(
+          linhas.join("") || '<p class="pad">Sem histórico de compras.</p>',
+        ),
     );
   }
   return {

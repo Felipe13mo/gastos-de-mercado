@@ -268,7 +268,24 @@ function servicosV2(conexao) {
   }
 
   async function planejar(filtro = {}) {
+    return montarPlano(await repo.ler(), filtro);
+  }
+
+  async function compararLojas(a, b) {
     const d = await repo.ler();
+    exigir(a !== b && [a, b].every(id => d.estabelecimentos.some(x => x.id === id)),
+      "Escolha duas lojas diferentes.");
+    const planos = [a, b].map(estabelecimentoId => montarPlano(d, { estabelecimentoId }));
+    const mapas = planos.map(plano => new Map(plano.grupos.flatMap(g =>
+      g.itens.filter(x => !x.comprado).map(x => [x.id, x]))));
+    const itens = [...mapas[0].keys()].map(id => mapas.map(m => m.get(id)));
+    const comuns = itens.filter(par => par.every(x => x.estimativaCentavos !== null));
+    const totais = planos.map((_, i) =>
+      comuns.reduce((s, par) => s + par[i].estimativaCentavos, 0));
+    return { itens, quantidade: comuns.length, totais };
+  }
+
+  function montarPlano(d, filtro) {
     const precos = consultar(d, filtro);
     const categorias = new Map(d.categorias.map(x => [x.id, x]));
     const produtos = new Map(d.produtos.map(x => [x.id, x]));
@@ -324,7 +341,7 @@ function servicosV2(conexao) {
       })
     },
     pendencias: async () => (await repo.ler()).pendenciasMigracao,
-    salvarProduto, identificar, historico, gastos, excluirCompra, planejar,
+    salvarProduto, identificar, historico, gastos, excluirCompra, planejar, compararLojas,
     marcar: (id, comprado) => repo.escrever(r =>
       r.listaCompras.atualizar({ ...r.listaCompras.buscar(id), comprado }))
   };
