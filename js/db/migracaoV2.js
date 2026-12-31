@@ -180,10 +180,11 @@ const migracaoV2 = (() => {
       objeto(x.cabecalho, "data? estabelecimentoId? descricao? chaveNfce?", "cabeçalho");
       validarCampos(x.cabecalho, m, "cabeçalho");
       for (const linha of x.linhas) {
-        objeto(linha, "selecionada produtoId? quantidade? precoUnitario? codigo? descricao? memorizar?", "linha");
+        objeto(linha, "selecionada produtoId? quantidade? precoUnitario? codigo? descricao? memorizar? totalFiscalCentavos?", "linha");
         validarCampos(linha, m, "linha");
         exigir(typeof linha.selecionada === "boolean" &&
           (!("memorizar" in linha) || typeof linha.memorizar === "boolean"), "linha");
+        if ("totalFiscalCentavos" in linha) inteiro(linha.totalFiscalCentavos);
         if ("quantidade" in linha) exigir(escala(linha.quantidade, 3) > 0n, "quantidade");
         if ("precoUnitario" in linha) escala(linha.precoUnitario, 6);
       }

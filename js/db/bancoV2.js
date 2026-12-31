@@ -52,7 +52,10 @@ const bancoV2 = (() => {
       tx.oncomplete = () => resolve(resultado);
       tx.onabort = () => reject(causa || tx.error || new Error("Transação cancelada"));
       try {
-        executar(tx, valor => { resultado = valor; });
+        executar(tx, valor => { resultado = valor; }, erro => {
+          causa = erro;
+          tx.abort();
+        });
       } catch (erro) {
         causa = erro;
         tx.abort();
@@ -143,5 +146,39 @@ const bancoV2 = (() => {
     await transacionar(db, storesV2, "readwrite", tx => gravar(tx, dados));
   }
 
-  return Object.freeze({ previa, abrir, lerDados, exportar, restaurar });
+  // O callback é síncrono. A leitura e a validação pertencem à mesma
+  // transação exclusiva que aplica somente as diferenças por chave.
+  async function alterar(db, mutacao) {
+    if (!db.name.startsWith("ensaio-v2-") || db.version !== 2) throw new Error("Banco incompatível");
+    return transacionar(db, storesV2, "readwrite", (tx, pronto, cancelar) => {
+      ler(tx, storesV2, dados => {
+        try {
+          const anteriores = {};
+          for (const nome of storesV2) {
+            anteriores[nome] = new Map(dados[nome].map(x => [x.id, JSON.stringify(x)]));
+          }
+          const resultado = mutacao(dados);
+          if (resultado?.then) throw new Error("Mutação assíncrona");
+          validarV2(dados);
+          for (const nome of storesV2) {
+            const store = tx.objectStore(nome);
+            const antes = anteriores[nome];
+            const atuais = new Set(dados[nome].map(x => x.id));
+            for (const id of antes.keys()) {
+              if (!atuais.has(id)) store.delete(id);
+            }
+            for (const x of dados[nome]) {
+              if (!antes.has(x.id)) store.add(x);
+              else if (antes.get(x.id) !== JSON.stringify(x)) store.put(x);
+            }
+          }
+          pronto(resultado);
+        } catch (erro) {
+          cancelar(erro);
+        }
+      });
+    });
+  }
+
+  return Object.freeze({ alterar, previa, abrir, lerDados, exportar, restaurar });
 })();

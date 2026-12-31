@@ -112,3 +112,29 @@ Executar da raiz com Node 20 ou superior e com o ambiente Playwright descrito no
 node --test tests/migracao.test.js
 python tests/restauracao.py
 ```
+
+## Tarefa 007 — Serviços de ensaio
+
+Em um perfil descartável, carregar os scripts clássicos na ordem migracaoV2, bancoV2, repositoriosV2 e servicosV2. Os arquivos estão em js/db, exceto o último em js/services. Usar uma conexão aberta por bancoV2 com prefixo ensaio-v2-. Nenhum deles integra a página ou o cache v1.
+
+```js
+const conexao = await bancoV2.abrir("ensaio-v2-exemplo");
+const servicos = servicosV2(conexao);
+const loja = await servicos.estabelecimentos.criar({ nome: "Loja A", cidade: "Cidade" });
+const base = await servicos.produtosBase.criar({ nome: "Chá" });
+const produto = await servicos.produtos.criar({ produtoBaseId: base.id, venda: "UN" });
+const rascunho = await servicos.rascunho.salvar({
+  cabecalho: { estabelecimentoId: loja.id, data: "2026-01-10" },
+  linhas: [{ selecionada: true, produtoId: produto.id, quantidade: "2", precoUnitario: "3.25" }]
+});
+await servicos.rascunho.finalizar(rascunho.revisao);
+await servicos.gastos({ mes: "2026-01" }); // 650 centavos em uma base inicialmente vazia
+conexao.close();
+```
+
+- Categorias, bases, variações, produtos, redes, estabelecimentos, identificações fiscais e lista oferecem listar, criar, atualizar (registro completo) e excluir. Reclassificar produto ajusta referências específicas da lista. Mudanças de embalagem exigem outro produto. Vínculos pendentes invalidam a transação.
+- salvar(dados, revisao) exige a revisão lida por obter para substituir um rascunho. Omitir revisão apenas na criação. descartar e finalizar conferem a revisão. As linhas aceitam totalFiscalCentavos opcional. Ao editar quantidade ou preço da mesma linha, o total volta a ser calculado. A integração deve manter a ordem das linhas e remover o total fiscal ao alterar valores.
+- finalizar(revisao, cadastros, pendenciaId) aceita cadastros opcionais de categorias, produtosBase e variacoes com IDs definidos, e produtosPorLinha indexado pela posição original, a partir de zero. Linhas desmarcadas não geram itens ou associações. memorizar exige confirmação da interface. O terceiro argumento é reservado à resolução explícita de uma pendência da mesma data e unidade, reaproveitando o ID legado. A exclusão explícita por excluirCompra remove seus itens.
+- identificar recebe a unidade e um objeto com codigo e/ou descricao. Retorna IDs candidatos e a indicação revisar. Confere dígito de EAN, limita códigos internos à unidade e pede revisão de ambiguidades. A interpretação de texto da NFC-e fica para outra etapa.
+- historico e gastos admitem filtros produtoId, estabelecimentoId, redeId e mes (AAAA-MM). planejar agrupa a lista e retorna cobertura e estimativa em centavos dos itens pendentes pelo preço compatível mais recente. Para conteúdo contado em UN, a quantidade solicitada representa unidades de conteúdo. Arredondar embalagens para cima. Kits e conversões incertas ficam sem referência. marcar altera somente o indicador de compra.
+- O ensaio prioriza validação integral. Cada escrita lê as doze coleções dentro de uma transação e grava somente registros alterados. Avaliar desempenho em celular antes de ativar. Não há sincronização automática das telas entre abas. O controle de revisão protege o rascunho, não a edição simultânea do catálogo.
