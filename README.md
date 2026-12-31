@@ -40,6 +40,6 @@ A página utiliza o banco IndexedDB isolado `ensaio-v2-interface`. As alteraçõ
 
 O catálogo permite cadastrar ou reutilizar uma base, categoria, subcategoria e variação no formulário de produto. Para registrar outro tamanho, copie o produto como nova embalagem. A lista aceita uma base ampla, uma variação ou um produto específico. A edição mantém os nomes registrados nas compras anteriores. Os nomes antigos continuam inteiros até a revisão manual.
 
-A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, escolha um produto de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar.
+A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, pesquise por nome, marca ou EAN, toque em um resultado de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar. O editor mostra o subtotal e, quando disponíveis, os últimos preços na loja escolhida e em outra loja até a data da compra. A busca de vínculo exibe até oito resultados por vez. Digite mais termos para refinar.
 
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.

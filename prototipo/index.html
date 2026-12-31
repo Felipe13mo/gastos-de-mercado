@@ -876,6 +876,9 @@
                       fmt(x.q) +
                       " × " +
                       money(x.p) +
+                      (x.code
+                        ? " · " + (products[x.id][3] ? "Novo" : "Vinculado")
+                        : "") +
                       "</small>",
                     x.selected ? "grow" : "grow done",
                   ) +
@@ -902,7 +905,11 @@
             "Total selecionado",
             "<h2>" + money(total(draft.items)) + "</h2>",
           ) +
-          "<p>Toque no produto para corrigir o preço final.</p>" +
+          "<p>" +
+          draft.items.filter((x) => x.selected).length +
+          " de " +
+          draft.items.length +
+          " itens selecionados. Toque no produto para corrigir o preço final.</p>" +
           btn("finish", "Finalizar compra", "primary") +
           btn("discard", "Descartar rascunho", "link");
       }
@@ -964,10 +971,62 @@
         "</div>"
       );
     }
-    function edit(buy, id, index = -1) {
-      const items = buy ? draft.items : list,
-        old = items[index],
-        last = history(id)[0];
+    function compararPrecos(id) {
+      const recentes = history(id).filter((x) => x.date <= draft.date);
+      const aqui = recentes.find((x) => x.store === draft.store);
+      const fora = recentes.find((x) => x.store !== draft.store);
+      return (
+        [aqui, fora]
+          .filter(Boolean)
+          .map(
+            (x) =>
+              "<small>" +
+              (x === aqui ? "Nesta loja" : "Outra loja") +
+              " · " +
+              esc(stores[x.store]) +
+              " · " +
+              day(x.date) +
+              "</small><strong>" +
+              money(x.p) +
+              " / " +
+              esc(products[id][2]) +
+              "</strong>",
+          )
+          .join("") || "<small>Sem preço anterior até esta data.</small>"
+      );
+    }
+    function buscarVinculo(t) {
+      const termos = norm(t.value.trim()).split(/\s+/);
+      const lista = $("#opcoesVinculo");
+      if (!t.value.trim()) {
+        lista.innerHTML = "";
+        return;
+      }
+      lista.innerHTML =
+        products
+          .flatMap(([nome, grupo, u, temp], j) => {
+            if (temp || u !== t.dataset.unit) return [];
+            const texto = norm(
+              [nome, grupo, demo.catalogo.produtos[j]?.ean].join(" "),
+            );
+            return termos.every((w) => texto.includes(w))
+              ? [
+                  row(
+                    "linkProduct:" + j,
+                    nome,
+                    grupo + " · " + u,
+                    icon("right"),
+                  ),
+                ]
+              : [];
+          })
+          .slice(0, 8)
+          .join("") ||
+        "<small>Nenhum produto compatível com esta unidade.</small>";
+    }
+    function edit(id, index = -1) {
+      const items = draft.items,
+        old = items[index];
       const [name, , unit] = products[id];
       modal(
         name,
@@ -977,44 +1036,32 @@
           fmt(old?.q ?? 1),
           'inputmode="decimal"',
         ) +
-          (buy
-            ? field(
-                "Preço final por " + unit + " (R$)",
-                "p",
-                old ? (old.p / 100).toFixed(2).replace(".", ",") : "",
-                'inputmode="decimal"',
-              )
-            : "") +
-          (last
-            ? "<p>Último preço · " + money(last.p) + " / " + esc(unit) + "</p>"
-            : "") +
-          (buy && old?.code
+          field(
+            "Preço final por " + unit + " (R$)",
+            "p",
+            old ? (old.p / 100).toFixed(2).replace(".", ",") : "",
+            'inputmode="decimal"',
+          ) +
+          '<div id="subtotal" aria-live="polite"></div><div id="comparacao">' +
+          compararPrecos(id) +
+          "</div>" +
+          (old?.code
             ? "<p>" +
               esc(old.description) +
               " · Cód. " +
               esc(old.code) +
-              '</p><label>Vincular ao produto<select name="target">' +
-              products
-                .map(([nome, , u, temp], j) => {
-                  if ((temp && j !== id) || u !== unit) return "";
-                  return (
-                    '<option value="' +
-                    j +
-                    '" ' +
-                    (id === j ? "selected" : "") +
-                    ">" +
-                    esc(nome) +
-                    (temp ? " (novo)" : "") +
-                    "</option>"
-                  );
-                })
-                .join("") +
-              '</select></label><label class="row"><input type="checkbox" name="remember" ' +
+              '</p><input type="hidden" name="target" value="' +
+              id +
+              '"><strong id="vinculo">' +
+              (products[id][3] ? "Novo produto" : "Vinculado a " + esc(name)) +
+              '</strong><label>Vincular ao produto<input type="search" id="buscarVinculo" data-unit="' +
+              esc(unit) +
+              '" placeholder="Nome, marca ou EAN"></label><div id="opcoesVinculo"></div><label class="row"><input type="checkbox" name="remember" ' +
               (old.remember ? "checked" : "") +
               ">Lembrar nesta loja</label>"
             : "") +
           submit(old ? "Salvar alterações" : "Adicionar") +
-          (buy && !old
+          (!old
             ? '<button class="soft" value="next">Adicionar e continuar</button>'
             : "") +
           (index >= 0 ? btn("remove:" + index, "Remover item", "link") : ""),
@@ -1024,32 +1071,62 @@
           if (
             !/^\d+([,.]\d{1,3})?$/.test(f.q) ||
             q <= 0 ||
-            (buy && !/^\d+([,.]\d{1,2})?$/.test(f.p)) ||
+            !/^\d+([,.]\d{1,2})?$/.test(f.p) ||
             !Number.isSafeInteger(Math.round(q * p))
           )
             throw Error("Confira a quantidade e o preço.");
-          const item = buy
-            ? { ...line(id, q, p), selected: old?.selected ?? true }
-            : { id, q, done: old?.done ?? false };
-          if (buy && old?.code)
+          if ($("#buscarVinculo")?.value.trim())
+            throw Error(
+              "Escolha um produto ou limpe a busca para manter o vínculo atual.",
+            );
+          const item = { ...line(id, q, p), selected: old?.selected ?? true };
+          if (old?.code)
             Object.assign(item, {
               id: Number(f.target),
               code: old.code,
               description: old.description,
               remember: !!f.remember,
             });
-          if (buy && old?.fiscal != null && old.q === q && old.p === p)
+          if (old?.fiscal != null && old.q === q && old.p === p)
             item.fiscal = old.fiscal;
-          if (buy) {
-            if (old) items[index] = item;
-            else items.push(item);
-            await demo.salvar();
-          } else await demo.atualizarLista(item, old?.key);
+
+          if (old) items[index] = item;
+          else items.push(item);
+          await demo.salvar();
+
           dialog.close();
           render();
           if (next === "next") return action("pickBuy");
         },
       );
+      const atualizar = () => {
+        const q = $("dialog [name=q]").value,
+          p = $("dialog [name=p]").value;
+        const valido =
+          /^\d+([,.]\d{1,3})?$/.test(q) &&
+          num(q) > 0 &&
+          /^\d+([,.]\d{1,2})?$/.test(p) &&
+          Number.isSafeInteger(Math.round(num(q) * num(p) * 100));
+        const centavos = Math.round(num(p) * 100);
+        $("#subtotal").textContent = valido
+          ? "Total do item · " +
+            money(
+              total([
+                {
+                  selected: true,
+                  q: num(q),
+                  p: centavos,
+                  fiscal:
+                    old?.q === num(q) && old.p === centavos
+                      ? old.fiscal
+                      : undefined,
+                },
+              ]),
+            )
+          : "";
+      };
+      $("dialog form").oninput = atualizar;
+      atualizar();
     }
     const sample = `CHA VERDE 20G (Código: 12345 )
 Qtde.:1 UN: UN Vl. Unit.: 6,90 Vl. Total
@@ -1202,10 +1279,10 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
         case "toList":
           return catalogoUI.pedido(a, i);
         case "toBuy":
-          edit(true, i);
+          edit(i);
           break;
         case "editBuy":
-          edit(true, draft.items[i].id, i);
+          edit(draft.items[i].id, i);
           break;
         case "remove":
           if (screen === "draft") {
@@ -1241,6 +1318,13 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
               navigate("draft");
             },
           );
+          break;
+        case "linkProduct":
+          $("dialog [name=target]").value = i;
+          $("#vinculo").textContent = "Vinculado a " + products[i][0];
+          $("#comparacao").innerHTML = compararPrecos(i);
+          $("#buscarVinculo").value = "";
+          $("#opcoesVinculo").innerHTML = "";
           break;
         case "sample":
           $("textarea").value = sample;
@@ -1373,6 +1457,7 @@ Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
       if (b) executar(() => action(b.dataset.a));
     };
     document.oninput = ({ target: t }) => {
+      if (t.id === "buscarVinculo") return buscarVinculo(t);
       if (t.id === "findCatalog") return catalogoUI.pesquisar(t.value);
       if (t.dataset.search)
         $("#results").innerHTML = results(t.dataset.search, t.value);
