@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Gastos de Mercado · Protótipo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #163d34;
+      --muted: #60736f;
+      --green: #146448;
+      --line: #e3e9e3;
+      --mint: #e0f1e6;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #f6f7f2;
+      font:
+        15px/1.45 system-ui,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      min-width: 0;
+    }
+    button {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      min-height: 44px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:active {
+      opacity: 0.72;
+    }
+    button:hover {
+      color: #288964;
+    }
+    button:focus-visible {
+      outline: 3px solid #d38c2a;
+    }
+    svg {
+      width: 22px;
+      height: 22px;
+      flex: none;
+    }
+    header,
+    main,
+    nav {
+      max-width: 760px;
+      margin: auto;
+      padding: 0 18px;
+    }
+    header,
+    .row,
+    .split,
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header,
+    .split {
+      justify-content: space-between;
+    }
+    header {
+      height: 78px;
+      font-size: 18px;
+      font-weight: 750;
+      letter-spacing: -0.6px;
+    }
+    main {
+      padding-bottom: 125px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 28px;
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.6px;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 21px 0 8px;
+    }
+    p {
+      color: var(--muted);
+      margin: 6px 0 14px;
+    }
+    small {
+      display: block;
+      font-weight: 450;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .brand {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .badge,
+    .round {
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: #fff;
+      flex: none;
+      display: grid;
+      place-items: center;
+    }
+    .brand .badge {
+      background: var(--ink);
+      color: #ddf59e;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+    }
+    .panel,
+    .hero {
+      border-radius: 22px;
+      background: white;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .hero {
+      position: relative;
+      padding: 21px 22px;
+      background: #104e40;
+      color: white;
+      border: none;
+      isolation: isolate;
+    }
+    .hero > svg {
+      position: absolute;
+      width: 42%;
+      height: 100%;
+      right: 0;
+      bottom: 0;
+      z-index: -1;
+    }
+    .hero strong {
+      display: block;
+      font-size: clamp(30px, 8vw, 41px);
+      letter-spacing: -1.6px;
+      margin: 4px 0 9px;
+    }
+    .hero small {
+      color: #e0f1e6;
+    }
+    .hero button {
+      font-size: 14px;
+      min-height: 32px;
+      color: #efffe7;
+    }
+    .hero button svg {
+      width: 16px;
+    }
+    .actions {
+      margin: 14px 0;
+    }
+    .primary,
+    .soft,
+    .danger {
+      padding: 12px;
+      border-radius: 15px;
+      width: 100%;
+      font-size: 14px;
+      min-height: 49px;
+    }
+    .primary,
+    .primary:hover {
+      background: var(--green);
+      color: white;
+    }
+    .soft {
+      background: var(--mint);
+      color: #135840;
+    }
+    .danger {
+      color: #9f3828;
+      background: #fff1ea;
+    }
+    .row {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      padding: 14px 16px;
+    }
+    .row + .row {
+      border-top: 1px solid var(--line);
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      justify-content: flex-start;
+      display: block;
+      overflow-wrap: anywhere;
+      font-weight: 650;
+    }
+    .link {
+      font-size: 13px;
+      color: var(--green);
+    }
+    .section {
+      margin: 17px 0 4px;
+    }
+    .badge {
+      background: var(--mint);
+      color: var(--green);
+    }
+    .c1 {
+      background: #fff0d9;
+      color: #9b5b14;
+    }
+    .c2 {
+      background: #eae6fc;
+      color: #6d52aa;
+    }
+    .track {
+      background: #e6ede8;
+      height: 7px;
+      border-radius: 9px;
+      margin: 14px 0 9px;
+      overflow: hidden;
+    }
+    .track i {
+      display: block;
+      height: 100%;
+      background: #389669;
+      border-radius: 9px;
+    }
+    .pad {
+      padding: 17px;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      background: #fff;
+      box-shadow: 0 -4px 28px #1b40200a;
+      border-top: 1px solid var(--line);
+      padding: 9px 4px calc(10px + env(safe-area-inset-bottom));
+      z-index: 2;
+    }
+    nav button {
+      flex: 1;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    nav button[aria-current] {
+      color: var(--green);
+      font-weight: 750;
+    }
+    nav span {
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      width: 57px;
+      height: 32px;
+    }
+    nav [aria-current] span {
+      background: var(--mint);
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 12px 0;
+    }
+    input,
+    select,
+    textarea {
+      display: block;
+      border: 1px solid #ccd9d2;
+      background: white;
+      width: 100%;
+      font-size: 16px;
+      padding: 12px;
+      border-radius: 13px;
+      margin: 5px 0;
+    }
+    input[type="checkbox"] {
+      width: 23px;
+      height: 23px;
+      accent-color: var(--green);
+      flex: none;
+      cursor: pointer;
+    }
+    .done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    dialog {
+      color: inherit;
+      border: 0;
+      border-radius: 24px;
+      padding: 22px;
+      width: min(95%, 480px);
+      max-height: 90dvh;
+    }
+    dialog::backdrop {
+      background: #082b25a6;
+    }
+    dialog .split {
+      margin-bottom: 10px;
+    }
+    dialog .round {
+      background: #f2f5f1;
+    }
+    footer {
+      text-align: center;
+      margin: 24px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .error {
+      color: #a9321c;
+      font-size: 14px;
+    }
+    @media (max-width: 380px) {
+      .row {
+        padding: 12px 10px;
+        gap: 8px;
+      }
+      .hero {
+        padding: 16px;
+      }
+      .actions {
+        gap: 7px;
+      }
+      .actions button {
+        padding: 8px;
+        font-size: 13px;
+      }
+      .hero > svg {
+        width: 38%;
+      }
+    }
+    @media (min-width: 700px) {
+      .hero > svg {
+        width: 245px;
+        right: 28px;
+      }
+      .hero {
+        padding: 28px;
+      }
+      nav {
+        border-radius: 23px 23px 0 0;
+      }
+      .row {
+        padding: 16px 22px;
+      }
+    }
+  </style>
+  <header></header>
+  <main></main>
+  <nav aria-label="Navegação principal"></nav>
+  <dialog></dialog>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s);
+    const paths = {
+      basket: "M2 9h20l-3 11H5L2 9Zm4 0 5-6m7 6-5-6M9 13v3m6-3v3",
+      home: "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+      list: "M9 5h12M9 12h12M9 19h12M2 5l1 1 2-2m-3 8 1 1 2-2m-3 8 1 1 2-2",
+      receipt: "M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2ZM9 9h6m-6 5h6",
+      tag: "M3 3h9l10 10-9 9L3 12ZM8 8h.1",
+      store:
+        "M4 12v9h16v-9M4 3h16l2 6a3.33 3.33 0 0 1-6.66 0 3.34 3.34 0 0 1-6.68 0A3.33 3.33 0 0 1 2 9ZM9 21v-6h6v6",
+      plus: "M12 5v14M5 12h14",
+      right: "m9 6 6 6-6 6",
+      down: "m6 9 6 6 6-6",
+      close: "M6 6l12 12M6 18 18 6",
+      settings: "M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zm6 12h4v4h-4z",
+      edit: "M4 16 16 4l4 4L8 20H4ZM13 7l4 4",
+      back: "M20 12H4m7-7-7 7 7 7",
+    };
+    const icon = (k) =>
+      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="` +
+      paths[k] +
+      `"/></svg>`;
+    const art = `<svg viewBox="0 0 174 172" aria-hidden="true">
+<circle cx="100" cy="103" r="76" fill="#206150"/>
+<path d="M74 136Q15 76 41 56Q59 46 66 70Q53 18 75 15Q99 18 86 70Q111 27 119 56Q125 81 74 136" fill="#a4d86f"/>
+<path d="M78 120 76 32m1 68L51 68m26 16 26-24" stroke="#49865b" stroke-width="3" fill="none"/>
+<g transform="rotate(23 125 70)"><rect x="107" y="8" width="33" height="115" rx="17" fill="#ffbf67"/><path d="m110 31 15-9m-15 28 20-12m-20 32 20-12" stroke="#d9803a" stroke-width="5" stroke-linecap="round"/></g>
+<circle cx="48" cy="93" r="24" fill="#ff7452"/><path d="M46 74Q29 74 30 60Q48 57 46 74Q53 59 66 67Q63 78 46 74" fill="#73b768"/>
+<path d="M23 91h133l-14 81H35Z" fill="#eaddaa"/><path d="M139 91h17l-14 81h-14Z" fill="#cfb57f"/>
+<path d="M22 92h135v12H22z" fill="#f9efc6"/><path d="M58 104v8a25 25 0 0 0 50 0v-8" fill="none" stroke="#175644" stroke-width="6" stroke-linecap="round"/>
+<path d="M18 29v16m-8-8h16m126 26v14m-7-7h14" stroke="#e0f49d" stroke-width="3" stroke-linecap="round"/></svg>`;
+    const esc = (s) =>
+      String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    const money = (n) =>
+      (n / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const num = (s) => Number(s.replace(",", "."));
+    const fmt = (n) => n.toLocaleString("pt-BR");
+    const btn = (action, label, cls = "") =>
+      `<button type="button" class="` +
+      cls +
+      `" data-a="` +
+      action +
+      `">` +
+      label +
+      `</button>`;
+    const round = (action, key, label) =>
+      `<button type="button" class="round" data-a="` +
+      action +
+      `" aria-label="` +
+      label +
+      `">` +
+      icon(key) +
+      `</button>`;
+    const section = (title, extra = "") =>
+      '<div class="split section"><h2>' + title + "</h2>" + extra + "</div>";
+    const panel = (s) => '<div class="panel">' + s + "</div>";
+    const row = (a, title, sub, end = "", lead = "") =>
+      btn(
+        a,
+        lead +
+          '<span class="grow">' +
+          esc(title) +
+          "<small>" +
+          esc(sub) +
+          "</small></span>" +
+          end,
+        "row",
+      );
+    const stores = ["Mercado Aurora", "Empório do Vale", "Feira da Praça"];
+    const products = [
+      ["Banana prata", "Hortifruti", "kg"],
+      ["Tomate", "Hortifruti", "kg"],
+      ["Arroz branco · Serra 5 kg", "Mercearia", "un"],
+      ["Café torrado · Sol 500 g", "Mercearia", "un"],
+      ["Leite integral", "Laticínios", "L"],
+      ["Queijo minas", "Laticínios", "kg"],
+      ["Sabão líquido", "Limpeza", "un"],
+      ["Banana", "Hortifruti", "kg"],
+      ["Arroz", "Mercearia", "kg"],
+      ["Leite", "Laticínios", "L"],
+    ];
+    const list = products
+      .slice(0, 7)
+      .map((_, id) => ({
+        id,
+        q: [2, 1, 1, 2, 4, 1, 1][id],
+        done: id === 1 || id === 5,
+      }));
+    const line = (id, q, p) => ({ id, q, p, selected: true });
+    const lines = (a) => a.map((x) => line(...x));
+    const purchases = [
+      [
+        "2026-06-23",
+        0,
+        [
+          [2, 2, 2690],
+          [3, 2, 2480],
+          [4, 6, 549],
+          [6, 1, 1890],
+        ],
+      ],
+      [
+        "2026-06-18",
+        2,
+        [
+          [0, 2, 459],
+          [1, 1.2, 690],
+          [5, 0.5, 3890],
+        ],
+      ],
+      [
+        "2026-06-12",
+        1,
+        [
+          [4, 8, 579],
+          [5, 1, 4290],
+          [3, 3, 2290],
+        ],
+      ],
+      [
+        "2026-06-05",
+        0,
+        [
+          [0, 2, 539],
+          [2, 3, 2890],
+          [6, 2, 2190],
+        ],
+      ],
+      [
+        "2026-05-26",
+        1,
+        [
+          [0, 1, 489],
+          [2, 2, 2760],
+          [3, 2, 2670],
+        ],
+      ],
+    ].map(([date, store, items]) => ({ date, store, items: lines(items) }));
+    const total = (items) =>
+      items.reduce(
+        (s, x) => s + (x.selected ? (x.fiscal ?? Math.round(x.q * x.p)) : 0),
+        0,
+      );
+    const history = (id) =>
+      purchases.flatMap((c, index) =>
+        c.items
+          .filter((x) => x.id === id)
+          .map((x) => ({ ...x, date: c.date, store: c.store, index })),
+      );
+    const day = (date) =>
+      new Date(date + "T12:00").toLocaleDateString("pt-BR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+    const dialog = $("dialog");
+    let screen = "home",
+      month = "2026-06",
+      draft = null;
+    const pages = {
+      home: "Início",
+      list: "Lista",
+      receipt: "Compras",
+      tag: "Preços",
+    };
+    function modal(title, content, save) {
+      dialog.innerHTML =
+        '<div class="split"><h2>' +
+        esc(title) +
+        "</h2>" +
+        round("close", "close", "Fechar") +
+        "</div><form>" +
+        content +
+        '<div class="error" role="alert"></div></form>';
+      dialog.querySelector("form").onsubmit = (e) => {
+        e.preventDefault();
+        try {
+          save?.(
+            Object.fromEntries(new FormData(e.target)),
+            e.submitter?.value,
+          );
+        } catch (error) {
+          $(".error").textContent = error.message;
+        }
+      };
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+    function navigate(page) {
+      dialog.close();
+      screen = page;
+      render();
+      window.scrollTo(0, 0);
+    }
+    function summary() {
+      const pending = list.filter((x) => !x.done),
+        done = list.length - pending.length;
+      let sum = 0,
+        count = 0;
+      for (const x of pending) {
+        const ref = history(x.id)[0];
+        if (ref) {
+          sum += Math.round(ref.p * x.q);
+          count++;
+        }
+      }
+      return (
+        '<div class="panel pad"><div class="split"><b>' +
+        done +
+        " de " +
+        list.length +
+        " comprados</b><b>" +
+        money(sum) +
+        '</b></div><div class="track"><i style="width:' +
+        (100 * done) / (list.length || 1) +
+        '%"></i></div><small>Estimativa de ' +
+        count +
+        " dos " +
+        pending.length +
+        " itens pendentes</small></div>"
+      );
+    }
+    function purchaseRows(all) {
+      return panel(
+        all
+          .map((c) =>
+            row(
+              "detail:" + purchases.indexOf(c),
+              stores[c.store],
+              day(c.date) + " · " + c.items.length + " itens",
+              money(total(c.items)),
+              '<span class="badge c' +
+                c.store +
+                '">' +
+                icon("store") +
+                "</span>",
+            ),
+          )
+          .join("") || '<p class="pad">Nenhuma compra neste mês.</p>',
+      );
+    }
+    function render() {
+      $("header").innerHTML =
+        '<span class="brand"><span class="badge">' +
+        icon("basket") +
+        "</span>Gastos de Mercado</span>" +
+        round("settings", "settings", "Configurações");
+      $("nav").innerHTML = Object.entries(pages)
+        .map(
+          ([k, v]) =>
+            '<button data-a="' +
+            k +
+            '" ' +
+            (k === (screen === "draft" ? "receipt" : screen)
+              ? 'aria-current="page"'
+              : "") +
+            "><span>" +
+            icon(k) +
+            "</span>" +
+            v +
+            "</button>",
+        )
+        .join("");
+      const current = purchases.filter((c) => c.date.startsWith(month));
+      const add = btn(
+        "new",
+        icon("plus") + (draft ? "Retomar compra" : "Nova compra"),
+        "primary",
+      );
+      let html = "";
+      if (screen === "home") {
+        const label = new Date(month + "-01T12:00").toLocaleDateString(
+          "pt-BR",
+          { month: "long", year: "numeric" },
+        );
+        html =
+          '<div class="hero">' +
+          art +
+          btn("month", label[0].toUpperCase() + label.slice(1) + icon("down")) +
+          "<strong>" +
+          money(current.reduce((s, c) => s + total(c.items), 0)) +
+          "</strong><small>" +
+          current.length +
+          " compras no mês</small></div>" +
+          '<div class="actions">' +
+          add +
+          btn("paste", icon("receipt") + "Colar cupom", "soft") +
+          "</div>" +
+          section(
+            "Minha lista",
+            btn("list", "Abrir lista " + icon("right"), "link"),
+          ) +
+          summary() +
+          section(
+            "Últimas compras",
+            btn("receipt", "Ver todas " + icon("right"), "link"),
+          ) +
+          purchaseRows(current.slice(0, 3));
+      } else if (screen === "list") {
+        html =
+          '<div class="split"><h1>Minha lista</h1>' +
+          btn("pickList", icon("plus") + "Adicionar", "link") +
+          "</div>" +
+          summary();
+        for (const group of new Set(list.map((x) => products[x.id][1]))) {
+          html +=
+            "<h3>" +
+            group +
+            "</h3>" +
+            panel(
+              list
+                .map((x, i) => {
+                  const [name, g, u] = products[x.id],
+                    last = history(x.id)[0];
+                  return group !== g
+                    ? ""
+                    : '<div class="row"><input type="checkbox" aria-label="Marcar ' +
+                        esc(name) +
+                        '" data-check="' +
+                        i +
+                        '" ' +
+                        (x.done ? "checked" : "") +
+                        ">" +
+                        btn(
+                          "history:" + x.id,
+                          esc(name) +
+                            "<small>" +
+                            (last
+                              ? money(last.p) + " / " + u
+                              : "Sem referência") +
+                            "</small>",
+                          x.done ? "grow done" : "grow",
+                        ) +
+                        btn(
+                          "editList:" + i,
+                          fmt(x.q) + " " + u + icon("edit"),
+                          "link",
+                        ) +
+                        "</div>";
+                })
+                .join(""),
+            );
+        }
+      } else if (screen === "receipt") {
+        html =
+          '<h1>Compras</h1><div class="actions">' +
+          add +
+          "</div>" +
+          purchaseRows(purchases);
+      } else if (screen === "tag") {
+        html =
+          "<h1>Preços</h1><p>Consulte o último preço e o histórico por loja.</p>" +
+          search("history");
+      } else {
+        html =
+          '<div class="split"><h1>Nova compra</h1>' +
+          btn("receipt", "Voltar", "link") +
+          "</div><small>Rascunho nesta sessão</small>" +
+          '<label>Estabelecimento<select id="store">' +
+          stores
+            .map(
+              (s, i) =>
+                '<option value="' +
+                i +
+                '" ' +
+                (draft.store === i ? "selected" : "") +
+                ">" +
+                esc(s) +
+                "</option>",
+            )
+            .join("") +
+          '<option value="add">+ Cadastrar loja</option></select></label>' +
+          '<label>Data<input type="date" id="date" value="' +
+          draft.date +
+          '"></label>' +
+          '<div class="actions">' +
+          btn("pickBuy", icon("plus") + "Produto", "soft") +
+          btn("paste", icon("receipt") + "Colar itens", "soft") +
+          "</div>" +
+          panel(
+            draft.items
+              .map(
+                (x, i) =>
+                  '<div class="row"><input aria-label="Incluir item ' +
+                  (i + 1) +
+                  '" type="checkbox" data-buy="' +
+                  i +
+                  '" ' +
+                  (x.selected ? "checked" : "") +
+                  ">" +
+                  btn(
+                    "editBuy:" + i,
+                    esc(products[x.id][0]) +
+                      "<small>" +
+                      fmt(x.q) +
+                      " × " +
+                      money(x.p) +
+                      "</small>",
+                    x.selected ? "grow" : "grow done",
+                  ) +
+                  btn(
+                    "editBuy:" + i,
+                    money(x.fiscal ?? Math.round(x.q * x.p)) + icon("edit"),
+                    "link",
+                  ) +
+                  "</div>",
+              )
+              .join("") ||
+              '<p class="pad">Adicione um produto ou cole os itens do cupom.</p>',
+          ) +
+          section(
+            "Total selecionado",
+            "<h2>" + money(total(draft.items)) + "</h2>",
+          ) +
+          "<p>Toque no produto para corrigir o preço final.</p>" +
+          btn("finish", "Finalizar compra", "primary") +
+          btn("discard", "Descartar rascunho", "link");
+      }
+      $("main").innerHTML =
+        html +
+        "<footer>Protótipo · Dados fictícios · Recarregue para reiniciar</footer>";
+    }
+    const submit = (text) => '<button class="primary">' + text + "</button>";
+    const field = (label, name, value = "", attrs = "") =>
+      "<label>" +
+      label +
+      '<input required name="' +
+      name +
+      '" value="' +
+      esc(value) +
+      '" ' +
+      attrs +
+      "></label>";
+    const norm = (s) =>
+      s
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    function results(mode, query) {
+      const words = norm(query.trim()).split(/\s+/);
+      return (
+        products
+          .map(([name, group, u, temporario], i) => {
+            if (temporario) return "";
+            const last = history(i)[0];
+            return words.every((w) => norm(name + " " + group).includes(w))
+              ? row(
+                  mode + ":" + i,
+                  name,
+                  group + " · " + u,
+                  last ? money(last.p) : icon("right"),
+                )
+              : "";
+          })
+          .join("") || '<p class="pad">Nenhum produto encontrado.</p>'
+      );
+    }
+    function search(mode) {
+      return (
+        '<input type="search" placeholder="Pesquisar nome ou marca" autofocus aria-label="Pesquisar" data-search="' +
+        mode +
+        '">' +
+        btn("create:" + mode, icon("plus") + "Cadastrar produto", "link") +
+        '<div class="panel" id="results">' +
+        results(mode, "") +
+        "</div>"
+      );
+    }
+    function edit(buy, id, index = -1) {
+      const items = buy ? draft.items : list,
+        old = items[index],
+        last = history(id)[0];
+      const [name, , unit] = products[id];
+      modal(
+        name,
+        field(
+          "Quantidade (" + unit + ")",
+          "q",
+          fmt(old?.q ?? 1),
+          'inputmode="decimal"',
+        ) +
+          (buy
+            ? field(
+                "Preço final por " + unit + " (R$)",
+                "p",
+                old ? (old.p / 100).toFixed(2).replace(".", ",") : "",
+                'inputmode="decimal"',
+              )
+            : "") +
+          (last
+            ? "<p>Último preço · " + money(last.p) + " / " + unit + "</p>"
+            : "") +
+          submit(old ? "Salvar alterações" : "Adicionar") +
+          (buy && !old
+            ? '<button class="soft" value="next">Adicionar e continuar</button>'
+            : "") +
+          (index >= 0 ? btn("remove:" + index, "Remover item", "link") : ""),
+        (f, next) => {
+          const q = num(f.q),
+            p = Math.round(num(f.p || "0") * 100);
+          if (
+            !/^\d+([,.]\d{1,3})?$/.test(f.q) ||
+            q <= 0 ||
+            (buy && !/^\d+([,.]\d{1,2})?$/.test(f.p)) ||
+            !Number.isSafeInteger(Math.round(q * p))
+          )
+            throw Error("Confira a quantidade e o preço.");
+          const item = buy
+            ? { ...line(id, q, p), selected: old?.selected ?? true }
+            : { id, q, done: old?.done ?? false };
+          if (buy && old?.fiscal != null && old.q === q && old.p === p)
+            item.fiscal = old.fiscal;
+          if (old) items[index] = item;
+          else items.push(item);
+          dialog.close();
+          render();
+          if (next === "next") action("pickBuy");
+        },
+      );
+    }
+    const sample = `CHA VERDE 20G (Código: 12345 )
+Qtde.:1 UN: UN Vl. Unit.: 6,90 Vl. Total
+6,90
+PERA kg (Código: 4321 )
+Qtde.:0,750 UN: Kg Vl. Unit.: 8,00 Vl. Total
+6,00`;
+    function parse(text) {
+      let remaining = text
+        .replace(/\\?\r?\n/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const parsed = [];
+      if (!remaining) throw Error("Cole pelo menos um item.");
+      while (remaining) {
+        const i = parsed.length;
+        const m = remaining.match(
+          /^([^()]+?)\s*\(C[oó]digo:\s*([0-9]+)\s*\)\s*Qtde\.?:\s*(\d+(?:,\d{1,3})?)\s*UN:\s*(\w+)\s*Vl\. Unit\.:\s*(\d+(?:,\d{1,2})?)\s*Vl\. Total\s*(\d+(?:,\d{1,2})?)(?= |$)/i,
+        );
+        if (
+          !m ||
+          !num(m[3]) ||
+          !Number.isSafeInteger(Math.round(num(m[6]) * 100))
+        )
+          throw Error(
+            "Confira o bloco " + (i + 1) + ". Nenhum item foi adicionado.",
+          );
+        remaining = remaining.slice(m[0].length).trim();
+        parsed.push({
+          name: m[1].trim(),
+          unit: m[4].toLowerCase(),
+          q: num(m[3]),
+          p: Math.round(num(m[5]) * 100),
+          fiscal: Math.round(num(m[6]) * 100),
+        });
+      }
+      return parsed;
+    }
+    function start() {
+      draft ??= { date: "2026-06-24", store: 0, items: [] };
+      navigate("draft");
+    }
+    function action(value) {
+      const [a, s] = value.split(":"),
+        i = Number(s);
+      if (a in pages) return navigate(a);
+      switch (a) {
+        case "close":
+          dialog.close();
+          break;
+        case "new":
+          start();
+          break;
+        case "month":
+          modal(
+            "Mês de referência",
+            field("Mês", "month", month, 'type="month"') + submit("Aplicar"),
+            (f) => {
+              month = f.month;
+              navigate("home");
+            },
+          );
+          break;
+        case "detail": {
+          const c = purchases[i];
+          modal(
+            stores[c.store],
+            "<p>" +
+              day(c.date) +
+              "</p>" +
+              panel(
+                c.items
+                  .map((x) =>
+                    row(
+                      "history:" + x.id,
+                      products[x.id][0],
+                      fmt(x.q) + " × " + money(x.p),
+                      money(total([x])),
+                    ),
+                  )
+                  .join(""),
+              ) +
+              section("Total", money(total(c.items))),
+          );
+          break;
+        }
+        case "history": {
+          const rows = history(i);
+          modal(
+            products[i][0],
+            "<p>Histórico por " +
+              esc(products[i][2]) +
+              " · mais recentes primeiro</p>" +
+              '<select aria-label="Filtrar por loja" id="filter"><option value="">Todas as lojas</option>' +
+              stores
+                .map(
+                  (x, n) => '<option value="' + n + '">' + esc(x) + "</option>",
+                )
+                .join("") +
+              "</select>" +
+              panel(
+                rows
+                  .map(
+                    (x) =>
+                      '<div data-local="' +
+                      x.store +
+                      '">' +
+                      row(
+                        "detail:" + x.index,
+                        stores[x.store],
+                        day(x.date),
+                        money(x.p),
+                      ) +
+                      "</div>",
+                  )
+                  .join("") || '<p class="pad">Nenhum preço registrado.</p>',
+              ),
+          );
+          break;
+        }
+        case "pickList":
+        case "pickBuy":
+          modal(
+            "Escolher produto",
+            search(a === "pickList" ? "toList" : "toBuy"),
+          );
+          break;
+        case "toList":
+        case "toBuy":
+          edit(a === "toBuy", i);
+          break;
+        case "editList":
+          edit(false, list[i].id, i);
+          break;
+        case "editBuy":
+          edit(true, draft.items[i].id, i);
+          break;
+        case "remove":
+          (screen === "draft" ? draft.items : list).splice(i, 1);
+          dialog.close();
+          render();
+          break;
+        case "create":
+          modal(
+            "Novo produto",
+            field("Produto base", "name", $("[data-search]").value) +
+              '<label>Variação (opcional)<input name="variation"></label><label>Marca e embalagem (opcional)<input name="brand"></label>' +
+              '<label>Grupo<select name="group">' +
+              [...new Set(products.filter((x) => !x[3]).map((x) => x[1]))]
+                .map((g) => "<option>" + g + "</option>")
+                .join("") +
+              '</select></label><label>Unidade<select name="unit"><option>un</option><option>kg</option><option>L</option><option>g</option><option>ml</option></select></label>' +
+              submit("Salvar produto"),
+            (f) => {
+              if (!f.name.trim()) throw Error("Informe um nome.");
+              products.push([
+                [f.name.trim(), f.variation.trim(), f.brand.trim()]
+                  .filter(Boolean)
+                  .join(" · "),
+                f.group,
+                f.unit,
+              ]);
+              render();
+              action(s + ":" + (products.length - 1));
+            },
+          );
+          break;
+        case "paste":
+          if (!draft) start();
+          modal(
+            "Colar itens da NFC-e",
+            "<p>Use dados fictícios. Revise os itens e desmarque o que quiser ignorar na compra.</p>" +
+              btn("sample", "Usar exemplo", "soft") +
+              '<textarea name="text" required rows="7" aria-label="Itens do cupom" placeholder="Cole aqui o texto dos itens"></textarea>' +
+              submit("Revisar itens"),
+            (f) => {
+              const parsed = parse(f.text);
+              for (const x of parsed) {
+                let id = products.findIndex(
+                  ([n, , u]) => norm(n) === norm(x.name) && norm(u) === x.unit,
+                );
+                if (id < 0)
+                  id = products.push([x.name, "Importados", x.unit, true]) - 1;
+                draft.items.push({ ...line(id, x.q, x.p), fiscal: x.fiscal });
+              }
+              navigate("draft");
+            },
+          );
+          break;
+        case "sample":
+          $("textarea").value = sample;
+          break;
+        case "finish": {
+          const items = draft.items.filter((x) => x.selected);
+          if (!items.length || !draft.date)
+            return modal(
+              "Compra incompleta",
+              "<p>Informe a data e selecione pelo menos um item.</p>",
+            );
+          for (const x of items) products[x.id][3] = false;
+          purchases.unshift({ ...draft, items });
+          purchases.sort((a, b) => b.date.localeCompare(a.date));
+          month = draft.date.slice(0, 7);
+          draft = null;
+          navigate("home");
+          break;
+        }
+        case "discard":
+          modal(
+            "Descartar rascunho?",
+            "<p>Os itens em andamento serão removidos.</p>" +
+              submit("Descartar"),
+            () => {
+              draft = null;
+              navigate("receipt");
+            },
+          );
+          break;
+        case "settings":
+          modal(
+            "Configurações",
+            "<p>Dados fictícios nesta aba. Nada é enviado ou gravado no banco do aplicativo.</p>" +
+              panel(
+                row(
+                  "backup",
+                  "Backup e restauração",
+                  "Prévia do fluxo",
+                  icon("right"),
+                ) +
+                  row(
+                    "migration",
+                    "Migração para v2",
+                    "Simulação",
+                    icon("right"),
+                  ),
+              ) +
+              btn("reset", "Reiniciar demonstração", "link"),
+          );
+          break;
+        case "backup":
+          modal(
+            "Backup e restauração",
+            "<p>Na versão integrada, será possível exportar o JSON e conferir os registros antes de restaurar. Esta demonstração não lê backups.</p>" +
+              btn("settings", "Voltar", "soft"),
+          );
+          break;
+        case "migration":
+          modal(
+            "Prévia da migração",
+            "<p>Exemplo fictício · 4 compras detalhadas e 1 sem itens para revisar. Nenhuma migração será executada.</p>" +
+              btn("settings", "Voltar", "soft"),
+          );
+          break;
+        case "reset":
+          location.reload();
+      }
+    }
+    document.onclick = (e) => {
+      const b = e.target.closest("[data-a]");
+      if (b) action(b.dataset.a);
+    };
+    document.oninput = ({ target: t }) => {
+      if (t.dataset.search)
+        $("#results").innerHTML = results(t.dataset.search, t.value);
+    };
+    document.onchange = ({ target: t }) => {
+      if (t.id === "filter")
+        document
+          .querySelectorAll("[data-local]")
+          .forEach(
+            (x) => (x.hidden = t.value !== "" && x.dataset.local !== t.value),
+          );
+      if (t.id === "date") draft.date = t.value;
+      if (t.id === "store") {
+        if (t.value === "add") {
+          t.value = draft.store;
+          modal(
+            "Novo estabelecimento",
+            field("Nome e unidade", "name") + submit("Salvar loja"),
+            (f) => {
+              if (!f.name.trim()) throw Error("Informe a loja.");
+              draft.store = stores.push(f.name.trim()) - 1;
+              dialog.close();
+              render();
+            },
+          );
+        } else draft.store = Number(t.value);
+      }
+      if (t.dataset.check !== undefined) {
+        list[t.dataset.check].done = t.checked;
+        render();
+      }
+      if (t.dataset.buy !== undefined) {
+        draft.items[t.dataset.buy].selected = t.checked;
+        render();
+      }
+    };
+    render();
+  </script>
+</html>

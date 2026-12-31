@@ -29,3 +29,11 @@ O mesmo comando executa `tests/integridade.js` após a reabertura offline. Ele v
 ## Migração experimental
 
 O [ensaio da v2](docs/MODELO_V2.md#tarefa-006--ensaio-isolado) está separado do aplicativo. Execute `node --test tests/migracao.test.js` para a conversão em memória e `python tests/restauracao.py` para os testes de banco e regressão no Chromium. O aplicativo continua usando e exportando a versão 1.
+
+## Protótipo navegável da Tarefa 008
+
+Abra [prototipo/index.html](prototipo/index.html) diretamente no navegador ou acesse `/prototipo/` pelo servidor local. A demonstração é um arquivo independente com ilustração SVG, CSS, JavaScript e dados fictícios. Verde escuro destaca o resumo e as ações principais. A barra inferior dá acesso ao início, à lista, às compras e aos preços.
+
+Experimente **Colar cupom → Usar exemplo → Revisar itens**. Desmarque uma linha, toque no preço da outra e finalize. Confira o resumo de junho de 2026. Abra a lista, marque um item e toque no nome para consultar o histórico. Para testar o cadastro, abra **Nova compra → Produto → Cadastrar produto**.
+
+A demonstração mantém alterações apenas em memória até a recarga. O agrupamento usa um nível e a estimativa usa o último preço do mesmo cadastro. A leitura de texto aceita um subconjunto do formato resumido de itens da NFC-e, sem reconhecimento fiscal automático. Configurações de backup e migração são ilustrativas. Use somente dados fictícios. A página não abre IndexedDB nem registra Service Worker. Para repetir a verificação offline em Chromium com Playwright, execute `python tests/prototipo.py`.
