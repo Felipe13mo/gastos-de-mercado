@@ -46,4 +46,6 @@ Na lista, **Só pendentes** oculta os itens marcados. Toque no nome para conferi
 
 Em **Início → Analisar gastos do mês**, consulte os últimos seis meses e a diferença para o mês anterior. Os valores somam os itens das compras finalizadas. O agrupamento usa a categoria principal atual de cada produto, inclusive após reclassificação. Meses sem registros aparecem como “Sem compras”. A comparação usa os registros disponíveis, mesmo quando o mês ainda está em andamento.
 
+Em **Preços**, selecione um produto para consultar a evolução dos preços e filtrar por loja. A comparação proporcional usa a última compra por produto e loja, com a mesma base, variação e medida compatível. O cálculo considera o conteúdo registrado na compra. Kits e embalagens sem conteúdo informado ficam fora dessa comparação.
+
 Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.
