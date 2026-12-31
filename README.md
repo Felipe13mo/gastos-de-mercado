@@ -29,3 +29,15 @@ O mesmo comando executa `tests/integridade.js` após a reabertura offline. Ele v
 ## Migração experimental
 
 O [ensaio da v2](docs/MODELO_V2.md#tarefa-006--ensaio-isolado) está separado do aplicativo. Execute `node --test tests/migracao.test.js` para a conversão em memória e `python tests/restauracao.py` para os testes de banco e regressão no Chromium. O aplicativo continua usando e exportando a versão 1.
+
+## Demonstração navegável das tarefas 008 e 009
+
+Acesse [prototipo/index.html](prototipo/index.html) pelo servidor local em `/prototipo/`. A demonstração é uma página separada com ilustração SVG, CSS, JavaScript e dados fictícios. Verde escuro destaca o resumo e as ações principais. A barra inferior dá acesso ao início, à lista, às compras e aos preços.
+
+Experimente **Colar cupom → Usar exemplo → Revisar itens**. Desmarque uma linha, toque no preço da outra e finalize. Confira o resumo de junho de 2026. Abra a lista, marque um item e toque no nome para consultar o histórico. Para testar o cadastro, abra **Nova compra → Produto → Cadastrar produto**.
+
+A página utiliza o banco IndexedDB isolado `ensaio-v2-interface`. As alterações persistem entre recargas na mesma origem. Use somente dados fictícios. O menu de configurações exporta e restaura backups da própria demonstração, reinicia os exemplos mediante confirmação e analisa backups v1 ou v2 sem gravá-los. A página não registra Service Worker nem migra o banco do aplicativo.
+
+A demonstração usa um nível de agrupamento e apresenta o último preço do mesmo cadastro. O formulário de produto combina os campos no nome de exibição. A leitura de texto aceita um subconjunto dos itens da NFC-e. Para vincular uma descrição, toque na linha importada, escolha um produto de unidade compatível e marque a opção de lembrar na loja. A associação só é salva ao finalizar.
+
+Para gerar um HTML autônomo, execute `python prototipo/empacotar.py /tmp/mercado.html`. A abertura local depende do suporte do navegador ao IndexedDB em arquivos locais. Execute `python tests/prototipo.py` para testar a versão empacotada em Chromium offline, sob origem HTTP simulada.
