@@ -25,3 +25,7 @@ O HTML carrega scripts clássicos em ordem. `js/app.js` coordena a navegação, 
 Consulte o [contexto](PROJECT_CONTEXT.md), as [orientações de contribuição](AGENTS.md), a [auditoria](docs/AUDITORIA_TECNICA.md) e o [roadmap com proposta de testes](docs/ROADMAP.md). Abra PRs para `develop`. A publicação no GitHub Pages é uma operação separada.
 
 O mesmo comando executa `tests/integridade.js` após a reabertura offline. Ele verifica vínculos, exclusão seletiva de compras, limpeza da lista e da base e abortos após o sucesso de requisições individuais. As operações destrutivas usam apenas o perfil descartável.
+
+## Migração experimental
+
+O [ensaio da v2](docs/MODELO_V2.md#tarefa-006--ensaio-isolado) está separado do aplicativo. Execute `node --test tests/migracao.test.js` para a conversão em memória e `python tests/restauracao.py` para os testes de banco e regressão no Chromium. O aplicativo continua usando e exportando a versão 1.

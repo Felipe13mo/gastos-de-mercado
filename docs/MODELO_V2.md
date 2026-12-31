@@ -31,7 +31,7 @@ Rascunho e pendências de migração são documentos separados, fora dos relató
 | categorias | nome, paiId? | Dois níveis em um store. Pai deve ser raiz. Proibir ciclos e nomes equivalentes entre irmãos. |
 | produtosBase | nome, categoriaId? | Categoria ou subcategoria. Sem vínculo fica visível em “Sem classificação”. |
 | variacoes | produtoBaseId, nome | Nome único por base. Uma variedade pode atender a várias marcas. |
-| produtos | produtoBaseId, variacaoId?, marca?, complemento?, ean?, venda, conteudo?, kit? | venda em UN ou KG na primeira versão. EAN textual, com zeros iniciais. kit booleano impede comparação automática de componentes diferentes. |
+| produtos | produtoBaseId, variacaoId?, marca?, complemento?, ean?, venda, conteudo?, kit? | venda em UN, KG, G, L ou ML conforme o cadastro legado. EAN textual, com zeros iniciais. kit booleano impede comparação automática de componentes diferentes. |
 | redes | nome | Compartilhamento de rede explícito. |
 | estabelecimentos | nome, cidade, unidade?, redeId?, cnpj? | CNPJ textual opcional e único quando presente. Nome fantasia para pesquisa. |
 | identificacoesFiscais | estabelecimentoId, produtoId, codigo?, descricao? | Exigir ao menos um dos dois textos. Código exato por unidade, sem remover zeros. |
@@ -94,3 +94,21 @@ Versões do formato e do banco evoluem independentemente. Exemplo mínimo com co
 6. Ensaiar com dados fictícios instalação limpa, migração repetida sem duplicar, compra pendente, preços fracionários, cancelamento, falta de espaço, falha na última escrita, duas abas, rascunho concorrente, reimportação e reabertura offline. Bloquear publicação se houver perda de itens, alterações de IDs ou diferenças financeiras não explicadas.
 
 Pontos para validação antes de implementar — pendências sem itens, limite de um rascunho, precisão, estimativa e política de vínculos por unidade. A proposta não inclui compra simplificada sem itens.
+
+## Tarefa 006 — Ensaio isolado
+
+O [conversor](../js/db/migracaoV2.js) e o [adaptador](../js/db/bancoV2.js) são experimentais. A página e o Service Worker continuam carregando apenas a v1. O adaptador só abre e restaura bancos com prefixo `ensaio-v2-`. Nenhuma etapa exige importar arquivos pessoais para executar os testes.
+
+- `migracaoV2.preparar(backup)` aceita v1 ou v2 já interpretado. A v1 gera dados novos e relatório de valores em centavos por compra e mês. Um valor calculado nulo indica pendência. A v2 passa por validação e cópia. A validação cobre o conteúdo das coleções, não autentica documentos fiscais.
+- `bancoV2.previa(conexaoV1)` lê as seis coleções numa transação e retorna relatório e uma representação serializada dos dados para detectar alterações. Manter essa representação apenas na memória, sem logs. Fechar a conexão após a prévia. A confirmação pertence à futura interface.
+- `bancoV2.abrir(nome, { aprovada, bloqueado, desatualizado })` recebe a prévia aprovada. O upgrade compara a base dentro da transação exclusiva e aborta em caso de alteração ou erro. Sem prévia só permite instalação limpa ou reabertura de v2. O callback de bloqueio deve orientar o fechamento de abas antigas. A conexão v2 fecha em versionchange.
+- `bancoV2.exportar(db)` usa o relógio do aplicativo e uma leitura consistente. `bancoV2.restaurar(db, backup)` valida e substitui as doze coleções numa transação. É uma operação interna, sem caixa de confirmação própria. Falhas de validação bloqueiam a exportação experimental. A política de exportação de resgate com avisos deve ser resolvida antes de ativar a v2.
+- A v1 aceita g, Litro e ml também na venda de produtos. O ensaio preserva essas opções em G, L e ML além de KG e UN, sem alterar o preço nem inferir conversões. Variações, redes e associações começam vazias.
+- Antes da ativação, adaptar os repositórios, telas, cache e importação, definir o formato definitivo das linhas parciais de rascunho e concluir as verificações fiscais. Repetir ensaios com quota real, múltiplas abas, Firefox e WebKit. Os testes atuais simulam erros de gravação e uma conexão bloqueadora em Chromium.
+
+Executar da raiz com Node 20 ou superior e com o ambiente Playwright descrito no [README](../README.md).
+
+```sh
+node --test tests/migracao.test.js
+python tests/restauracao.py
+```
