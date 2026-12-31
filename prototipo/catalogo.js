@@ -12,9 +12,12 @@ const catalogoUI = (() => {
       .filter(Boolean)
       .join(" › ");
   function apresentacao(a) {
-    const conteudo = a.conteudo
-      ? fmt(Number(a.conteudo.quantidade)) + " " + unidades[a.conteudo.unidade]
-      : "";
+    const conteudo =
+      a.conteudo && a.origem !== "legado"
+        ? fmt(Number(a.conteudo.quantidade)) +
+          " " +
+          unidades[a.conteudo.unidade]
+        : "";
     return [a.base, a.variacao, a.marca, a.complemento, conteudo]
       .filter(Boolean)
       .join(" · ");
@@ -66,6 +69,7 @@ const catalogoUI = (() => {
   }
   function tela() {
     return `<div class="split"><h1>Catálogo</h1>${btn("manage", icon("plus") + "Novo", "link")}</div>
+   ${demo.privado ? btn("review", "Revisar cadastros antigos", "soft") : ""}
    <div class="tabs">${Object.entries(tipos)
      .map(([k, v]) => btn("tab:" + k, v, k === tipo ? "soft" : "link"))
      .join("")}</div>
@@ -409,7 +413,11 @@ const catalogoUI = (() => {
           "</b><small>" +
           esc(apresentacao(referencia.apresentacao)) +
           " · " +
-          esc(referencia.estabelecimento.nome) +
+          esc(
+            demo.privado
+              ? demo.rotuloLoja(referencia.estabelecimento)
+              : referencia.estabelecimento.nome,
+          ) +
           " · " +
           day(referencia.data) +
           "</small></div>"
